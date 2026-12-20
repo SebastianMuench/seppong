@@ -53,12 +53,17 @@ references of my friend group.
   - [ ] danny falls over
   - [ ] stockbrot
   - [ ] kapuff manager to explain items
+  - [ ] erik auf e-scooter
+  - [ ] raven kueth macht coolen trick und faellt ins feuer
   - [ ] sadges for hannes & guru
   - [ ] kata.b. thinks it's dirty
   - [ ] kata kai brings in a horse
   - [ ] freezer you need to load aup
   - [ ] sam gets scammed
   - [ ] gerade no sound (weingut jonas)
+  - [ ] kniescheiben mini game -> aua
+  - [ ] bierflasche in der mitte kapuut -> hitbox greift da dann nicht
+  - [ ] emma katta paula wine?? wackel ball -> only visual
   - [x] Beamer (mirrored balls break bricks for 12 seconds)
   - [x] pool (rising water bounces balls back for eight seconds)
   - [x] Gabelstapler (takes 30 seconds to move one brick, which you can still hit on the forks)
