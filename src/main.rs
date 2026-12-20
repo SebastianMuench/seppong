@@ -2,6 +2,9 @@ use macroquad::prelude::*;
 
 use crate::{assets::GameTextures, game::Game};
 
+mod aldi;
+#[path = "draw/aldi.rs"]
+mod aldi_draw;
 mod assets;
 mod audio;
 mod draw;

@@ -17,6 +17,7 @@ const BEER_FOUNTAIN_PUSH_SPEED: f32 = WORLD_H * 0.003;
 pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
     // Resolve every real bounce before a projection can remove its target.
     let mut contacts = Vec::new();
+    let mut strike = None;
     let mut projected_hits = Vec::new();
     for ball in &mut entities.balls {
         let previous = std::mem::take(&mut ball.projection_contacts);
@@ -68,11 +69,19 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
                 &mut entities.blocks[j][i],
                 rect,
                 pierce,
-                entities.door_boost,
+                u8::from(entities.door_boost)
+                    + u8::from(entities.heroes.aldi.owned[crate::aldi::SHOES]),
                 &mut entities.events,
                 &mut entities.falling_power_ups,
                 &mut entities.heroes,
             );
+            if entities
+                .heroes
+                .aldi
+                .intervene(vec2(rect.x + rect.width / 2., rect.y + rect.height / 2.))
+            {
+                strike = Some((i, j));
+            }
             if !pierce {
                 contact.bounce(ball);
                 break;
@@ -80,6 +89,24 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
         }
     }
 
+    if let Some((x, y)) = strike {
+        for j in y.saturating_sub(1)..=(y + 1).min(entities.blocks.len() - 1) {
+            for i in x.saturating_sub(1)..=(x + 1).min(entities.blocks[j].len() - 1) {
+                let block = &mut entities.blocks[j][i];
+                if block.hits_left > 0 {
+                    hit_ball_block(
+                        block,
+                        entities.grid.block_rect(i, j),
+                        false,
+                        2,
+                        &mut entities.events,
+                        &mut entities.falling_power_ups,
+                        &mut entities.heroes,
+                    );
+                }
+            }
+        }
+    }
     for (i, j, fire) in projected_hits {
         let block = &mut entities.blocks[j][i];
         if block.hits_left > 0 {
@@ -87,7 +114,7 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
                 block,
                 entities.grid.block_rect(i, j),
                 fire,
-                entities.door_boost,
+                u8::from(entities.door_boost),
                 &mut entities.events,
                 &mut entities.falling_power_ups,
                 &mut entities.heroes,
@@ -150,14 +177,14 @@ fn hit_block(
     drops: &mut Vec<FallingPowerUp>,
     heroes: &mut crate::power_ups::heroes::HeroEffects,
 ) {
-    hit_ball_block(block, rect, fire, false, events, drops, heroes);
+    hit_ball_block(block, rect, fire, 0, events, drops, heroes);
 }
 
 fn hit_ball_block(
     block: &mut Block,
     rect: BlockCoordinates,
     fire: bool,
-    extra_damage: bool,
+    extra_damage: u8,
     events: &mut Vec<GameEvent>,
     drops: &mut Vec<FallingPowerUp>,
     heroes: &mut crate::power_ups::heroes::HeroEffects,
@@ -166,7 +193,7 @@ fn hit_ball_block(
     block.hits_left = if fire {
         0
     } else {
-        hits_before.saturating_sub(1 + u8::from(extra_damage))
+        hits_before.saturating_sub(1 + extra_damage)
     };
     if block.hits_left == 0 {
         events.push(GameEvent::BrickDestroyed {
@@ -174,7 +201,11 @@ fn hit_ball_block(
             hits_before,
             piercing: fire,
         });
-        spawn_falling_power_up(drops, rect, heroes.drop_for(block.power_up.take()));
+        let item = heroes.drop_for(block.power_up.take());
+        spawn_falling_power_up(drops, rect, item);
+        if item == Some(PowerUp::CussengAldi) {
+            heroes.aldi.resolve(drops);
+        }
     } else {
         events.push(GameEvent::BrickDamaged { rect, hits_before });
     }
@@ -201,6 +232,7 @@ fn spawn_falling_power_up(
         (center_x, center_y)
     };
     falling_power_ups.push(FallingPowerUp {
+        piece: None,
         x,
         y,
         width,
@@ -549,6 +581,79 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn aldi_drops_are_unique_and_misses_return() {
+        let mut e = reinforced_board();
+        for i in 0..4 {
+            e.blocks[0][i].hits_left = 1;
+            e.blocks[0][i].power_up = Some(PowerUp::CussengAldi);
+            destroy_block(&mut e, 0, i);
+        }
+        assert_eq!(e.falling_power_ups.len(), 3);
+        let missed = e.falling_power_ups.pop().unwrap().piece.unwrap();
+        for d in &e.falling_power_ups {
+            e.heroes.aldi.collect(d.piece.unwrap());
+        }
+        let mut next = e.heroes.aldi.next_level();
+        assert_eq!(next.owned.iter().filter(|&&b| b).count(), 2);
+        assert!(!next.owned[missed]);
+        let mut drops = std::mem::take(&mut e.falling_power_ups);
+        drops.truncate(1);
+        drops[0].piece = None;
+        next.resolve(&mut drops);
+        assert_eq!(drops[0].piece, Some(missed));
+        next.collect(missed);
+        assert_eq!(next.summon, Some(0.));
+        assert!(!next.intervene(Vec2::ZERO));
+        drops[0].piece = None;
+        next.resolve(&mut drops);
+        assert!(drops.is_empty());
+        next.summon = None;
+        for _ in 0..50 {
+            assert!(next.intervene(Vec2::ZERO));
+            next.advance(0.79);
+            assert!(!next.intervene(Vec2::ZERO));
+            next.advance(0.01);
+        }
+        let reset = next.next_level();
+        assert_eq!(reset.owned, [false; 3]);
+        assert_eq!(reset.pose, 0);
+    }
+
+    #[test]
+    fn aldi_multiball_stacks_damage_and_clears_last_neighbor_once() {
+        let mut e = reinforced_board();
+        e.heroes.aldi.owned = [true; 3];
+        e.door_boost = true;
+        e.blocks[0][0].hits_left = 10;
+        e.blocks[1][1].hits_left = 3;
+        e.blocks[1][1].power_up = Some(PowerUp::ExtraBall);
+        e.balls = vec![ball_at(15., 29., 0., -1.), ball_at(35., 29., 0., -1.)];
+        handle_block_collision(&mut e, false);
+        assert_eq!(e.blocks[0][0].hits_left, 1);
+        assert_eq!(e.blocks[1][1].hits_left, 0);
+        assert_eq!(e.heroes.aldi.pose, 1);
+        assert_eq!(e.falling_power_ups.len(), 1);
+    }
+
+    #[test]
+    fn aldi_clears_the_final_pair_and_releases_the_reward() {
+        let mut e = reinforced_board();
+        for b in e.blocks.iter_mut().flatten() {
+            b.hits_left = 0;
+            b.power_up = None;
+        }
+        e.blocks[0][0].hits_left = 2;
+        e.blocks[1][1].hits_left = 3;
+        e.blocks[1][1].power_up = Some(PowerUp::ExtraBall);
+        e.heroes.aldi.owned = [true; 3];
+        e.balls = vec![ball_at(15., 29., 0., -1.)];
+        handle_block_collision(&mut e, false);
+        assert!(e.blocks.iter().flatten().all(|b| b.hits_left == 0));
+        assert_eq!(e.falling_power_ups.len(), 1);
+        assert_eq!(e.falling_power_ups[0].power_up, PowerUp::ExtraBall);
     }
 
     #[test]

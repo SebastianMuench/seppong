@@ -159,11 +159,15 @@ impl World {
         settings: &GameSettings,
     ) -> RoundOutcome {
         self.entities.events.clear();
+        if self.entities.heroes.aldi.summon.is_some() {
+            return RoundOutcome::Playing;
+        }
         let effect_dt = self.timers.advance(&self.entities.balls);
         self.entities.advance_heroes(
             effect_dt,
             self.active.beer_fountain_end_time > self.timers.now,
         );
+        self.entities.heroes.aldi.advance(effect_dt);
         self.active.before_input(effect_dt);
         self.apply_input(input);
         self.update_entities(effect_dt, board_aspect, settings);
@@ -336,6 +340,12 @@ impl World {
             );
             return;
         }
+        let step = KEYBOARD_PADDLE_STEP
+            * if self.entities.heroes.aldi.owned[crate::aldi::SOCKS] {
+                1.25
+            } else {
+                1.
+            };
         let previous_x = self.entities.player.x;
         {
             let player = &mut self.entities.player;
@@ -344,12 +354,12 @@ impl World {
                 player.x = x - player.width / 2.;
             }
             if input.left {
-                player.x -= KEYBOARD_PADDLE_STEP;
+                player.x -= step;
                 player.clamp_side_boundary_inside_world(beer_fountain_active);
             }
 
             if input.right {
-                player.x += KEYBOARD_PADDLE_STEP;
+                player.x += step;
                 player.clamp_side_boundary_inside_world(beer_fountain_active);
             }
 
@@ -559,6 +569,43 @@ mod tests {
     }
 
     #[test]
+    fn aldi_collected_together_freezes_world_and_stacks_with_expansion() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        let e = &mut world.entities;
+        let width = e.player.width;
+        for piece in [Some(1), None, Some(0), Some(2)] {
+            e.falling_power_ups.push(FallingPowerUp {
+                piece,
+                x: e.player.x,
+                y: e.player.y,
+                width: 10.,
+                height: 10.,
+                velocity_y: 1.,
+                power_up: if piece.is_some() {
+                    PowerUp::CussengAldi
+                } else {
+                    PowerUp::PaddleExpand
+                },
+            });
+        }
+        world.tick(PlayerInput::default(), 1., &settings);
+        assert_eq!(world.entities.heroes.aldi.summon, Some(0.));
+        let now = world.timers.now;
+        world.tick(PlayerInput::default(), 1., &settings);
+        assert_eq!(world.timers.now, now);
+        world.entities.heroes.aldi.summon = None;
+        world.tick(PlayerInput::default(), 1., &settings);
+        assert_eq!(world.entities.player.width, width * 2.5);
+        let x = world.entities.player.x;
+        world.apply_input(PlayerInput {
+            right: true,
+            ..Default::default()
+        });
+        assert!((world.entities.player.x - x - KEYBOARD_PADDLE_STEP * 1.25).abs() < 0.001);
+    }
+
+    #[test]
     fn a_challenge_pickup_cannot_override_a_finished_round() {
         let settings = GameSettings::default();
         for finished in [false, true] {
@@ -570,6 +617,7 @@ mod tests {
                 }
             }
             e.falling_power_ups.push(FallingPowerUp {
+                piece: None,
                 x: e.player.x,
                 y: e.player.y,
                 width: 10.,

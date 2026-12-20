@@ -123,6 +123,7 @@ impl Audio {
         // In browsers decode the clips independently so a slow request can't block play.
         let samples = PATHS
             .iter()
+            .chain(["assets/audio/cusseng-aldi.ogg"].iter())
             .map(|&path| Sample {
                 loading: enabled.then(|| {
                     start_coroutine(async move {
@@ -172,6 +173,26 @@ impl Audio {
     pub fn on_event(&mut self, event: GameEvent, volume: u8) {
         if let Some(clip) = effect(event) {
             self.trigger(clip, volume);
+        }
+    }
+
+    pub fn summon(&mut self, t: f32) {
+        if t == 0.
+            && let Some(sound) = &self.samples.last().unwrap().sound
+        {
+            play_sound(
+                sound,
+                PlaySoundParams {
+                    looped: false,
+                    volume: f32::from(self.effects_volume) * 0.08,
+                },
+            );
+        }
+        if let Some(clip) = self.current
+            && let Some(sound) = &self.samples[clip as usize].sound
+        {
+            self.gain *= (1. - t * 2.).max(0.1);
+            set_sound_volume(sound, self.gain);
         }
     }
 

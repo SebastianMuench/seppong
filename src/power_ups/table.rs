@@ -89,6 +89,7 @@ impl Table {
             entities.events.push(GameEvent::ToastClink);
             let (width, height) = power_up.info().size;
             entities.falling_power_ups.push(FallingPowerUp {
+                piece: None,
                 x: self.slot_x(index) - width / 2.,
                 y: self.bounds().y,
                 width,
@@ -96,6 +97,10 @@ impl Table {
                 power_up,
                 velocity_y: WORLD_H * 0.002,
             });
+            entities
+                .heroes
+                .aldi
+                .resolve(&mut entities.falling_power_ups);
             if self.slots.iter().all(Option::is_none) {
                 self.broken = Some(0.);
                 break;

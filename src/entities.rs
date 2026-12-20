@@ -109,6 +109,11 @@ impl Paddle {
         self.paddle_effects.iter().any(PaddleEffect::is_sticky)
     }
 
+    pub fn add_sweater(&mut self) {
+        self.base_width *= 1.25;
+        self.update_paddle_size();
+    }
+
     fn update_paddle_size(&mut self) {
         let center_x = self.center_x();
 
@@ -347,6 +352,7 @@ pub use crate::power_ups::PowerUp;
 
 #[derive(Clone, Copy)]
 pub struct FallingPowerUp {
+    pub piece: Option<usize>,
     pub x: f32,
     pub y: f32,
     pub width: f32,

@@ -228,6 +228,14 @@ catalog! {
         centered: true,
         weight: 1,
     },
+    CussengAldi {
+        name: Localized("Cusseng Aldi", "Cusseng Aldi"),
+        description: Localized("Sammle Socken, Sneaker und Pullover über mehrere Level. Cusseng Aldi kämpft bis Levelende!", "Collect socks, sneakers and a sweater across levels. Cusseng Aldi fights until level end!"),
+        icon: Icon::Pixel("assets/cusseng-aldi.png"),
+        size: (44., 44.),
+        centered: true,
+        weight: 1,
+    },
 }
 impl PowerUp {
     pub fn info(self) -> &'static ItemInfo {

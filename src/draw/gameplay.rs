@@ -218,6 +218,10 @@ pub fn draw_game(game: &Game) {
             power_up.x + power_up.width / 2.,
             power_up.y + power_up.height / 2.,
         );
+        if let Some(piece) = power_up.piece {
+            crate::aldi_draw::piece(piece, center, power_up.height, aspect, true);
+            continue;
+        }
         super::pickups::draw(
             &game.textures,
             power_up.power_up,
@@ -326,13 +330,97 @@ fn world_x(pixel_x: f32, width: i32, height: i32) -> f32 {
     (pixel_x - left as f32) * WORLD_W / w.max(1) as f32
 }
 
+pub fn aldi_tracker(a: crate::aldi::CussengAldi) {
+    let (width, height) = screen_size();
+    let (left, bottom, w, h) = game_viewport(width as i32, height as i32);
+    let screen = vec2(width, height);
+    let (center, step) = tracker_layout(screen, (left, bottom, w, h), crate::touch_layout());
+    set_camera(&Camera2D {
+        target: screen / 2.,
+        zoom: vec2(2. / width, 2. / height),
+        ..Default::default()
+    });
+    crate::aldi_draw::tracker(a, center, step);
+}
+
+fn tracker_layout(
+    screen: macroquad::math::Vec2,
+    (left, bottom, w, h): (i32, i32, i32, i32),
+    mobile: bool,
+) -> (macroquad::math::Vec2, macroquad::math::Vec2) {
+    let right = screen.x - (left + w) as f32;
+    let below = bottom as f32;
+    let size = screen.min_element() * 0.085;
+    if !mobile && right >= size * 0.55 {
+        return (
+            vec2(screen.x - right / 2., screen.y - below - h as f32 / 2.),
+            vec2(0., size.min(right * 0.86)),
+        );
+    }
+    if mobile || below >= size * 0.55 {
+        let slot = size.min(below * 0.88);
+        return (
+            vec2(screen.x / 2., screen.y - below + slot * 0.58),
+            vec2(slot, 0.),
+        );
+    }
+    let top = screen.y - below - h as f32;
+    (
+        vec2(screen.x * 0.82, top / 2.),
+        vec2(size.min(top * 0.86), 0.),
+    )
+}
+
+#[test]
+fn tracker_stays_outside_playfield() {
+    for (w, h, mobile) in [
+        (1440, 900, false),
+        (900, 900, false),
+        (600, 900, false),
+        (390, 844, true),
+        (844, 390, true),
+    ] {
+        let viewport = if mobile {
+            mobile_viewport(w, h)
+        } else {
+            desktop_viewport(w, h)
+        };
+        let (p, step) = tracker_layout(vec2(w as f32, h as f32), viewport, mobile);
+        let (x, y, width, height) = viewport;
+        let radius = step.length() / 2.;
+        assert!(radius > 0.);
+        for center in [p - step, p, p + step] {
+            assert!(
+                center.x >= radius
+                    && center.y >= radius
+                    && center.x + radius <= w as f32
+                    && center.y + radius <= h as f32
+            );
+            let below = center.y - radius >= (h - y) as f32;
+            assert!(
+                below
+                    || center.x - radius >= (x + width) as f32
+                    || center.y + radius <= (h - y - height) as f32
+            );
+            if mobile {
+                assert!(below);
+            } else if w > h {
+                assert!(center.x - radius >= (x + width) as f32);
+            }
+        }
+    }
+}
+
 pub fn set_game_camera() {
+    camera_offset(macroquad::math::Vec2::ZERO);
+}
+pub fn camera_offset(offset: macroquad::math::Vec2) {
     // Camera viewports use framebuffer pixels, including on high-DPI displays.
     let (width, height) = screen_size();
     set_camera(&Camera2D {
         viewport: Some(game_viewport(width as i32, height as i32)),
         zoom: vec2(2.0 / WORLD_W, 2.0 / WORLD_H),
-        target: vec2(WORLD_W / 2.0, WORLD_H / 2.0),
+        target: vec2(WORLD_W / 2.0, WORLD_H / 2.0) + offset,
         ..Default::default()
     });
 }

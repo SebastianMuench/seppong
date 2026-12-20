@@ -9,6 +9,7 @@ pub use main_menu::{draw_menu, menu_at};
 mod beamer;
 mod fountain;
 mod gameplay;
+pub use gameplay::{aldi_tracker, camera_offset};
 mod kenner;
 mod lava_lamp;
 mod options;

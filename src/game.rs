@@ -60,15 +60,21 @@ impl Game {
             } else {
                 Grid::Standard
             };
+        let mut aldi = crate::aldi::CussengAldi::default();
         let extra_lives = if matches!(self.state, GameState::LevelCleared)
             && level == self.world.entities.level + 1
         {
+            aldi = self.world.entities.heroes.aldi.next_level();
             self.world.entities.extra_lives
         } else {
             0
         };
         self.world = World::new(level, grid, &self.settings);
         self.world.entities.extra_lives = extra_lives;
+        self.world.entities.heroes.aldi = aldi;
+        if aldi.owned[crate::aldi::SWEATER] {
+            self.world.entities.player.add_sweater();
+        }
         self.effects.reset();
         self.ui.result = ResultAction::Play;
         self.state = GameState::Playing;
@@ -92,7 +98,11 @@ impl Game {
                 self.apply_outcome(outcome);
             }
             GameState::Playing => {
-                if is_key_pressed(KeyCode::P)
+                if let Some(t) = self.world.entities.heroes.aldi.summon {
+                    let elapsed = t + get_frame_time();
+                    self.world.entities.heroes.aldi.summon =
+                        (elapsed < crate::aldi::DURATION).then_some(elapsed);
+                } else if is_key_pressed(KeyCode::P)
                     || is_key_pressed(KeyCode::Escape)
                     || press.is_some_and(|p| draw::pause_button().contains(p))
                 {
@@ -111,7 +121,9 @@ impl Game {
                             self.world
                                 .tick(self.controls.next_tick(), aspect, &self.settings);
                         self.apply_outcome(outcome);
-                        if !matches!(self.state, GameState::Playing) {
+                        if self.world.entities.heroes.aldi.summon.is_some()
+                            || !matches!(self.state, GameState::Playing)
+                        {
                             break;
                         }
                     }
@@ -130,6 +142,11 @@ impl Game {
         }
         self.audio
             .update(self.state, self.world.entities.level, &self.settings);
+        if matches!(self.state, GameState::Playing)
+            && let Some(t) = self.world.entities.heroes.aldi.summon
+        {
+            self.audio.summon(t);
+        }
     }
 
     fn apply_action(&mut self, action: Action) {
@@ -225,6 +242,9 @@ impl Game {
             self.world.active.sauna.heat,
         );
         set_game_camera();
+        if matches!(self.state, GameState::Playing) {
+            draw::camera_offset(crate::aldi_draw::shake(self.world.entities.heroes.aldi));
+        }
         draw::background::shade();
         draw_game(self);
         draw::hud(
@@ -241,5 +261,18 @@ impl Game {
             &self.world.entities.heroes,
         );
         draw::extra_lives(self.world.entities.extra_lives);
+        if matches!(self.state, GameState::Playing)
+            && self
+                .settings
+                .enabled_items
+                .contains(&crate::entities::PowerUp::CussengAldi)
+        {
+            let aldi = self.world.entities.heroes.aldi;
+            draw::camera_offset(crate::aldi_draw::shake(aldi));
+            crate::aldi_draw::draw(aldi, draw::board_aspect());
+            if aldi.summon.is_none() {
+                draw::aldi_tracker(aldi);
+            }
+        }
     }
 }

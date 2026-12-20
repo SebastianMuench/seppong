@@ -57,9 +57,13 @@ impl ActiveEffects {
             .active_hitbox(self.beer_fountain_end_time > 0.0);
 
         let first_pickup = entities.events.len();
+        let mut pieces = std::collections::VecDeque::new();
 
         entities.falling_power_ups.retain(|power_up| {
             if power_up_collides_with_paddle(power_up, paddle_hitbox) {
+                if let Some(piece) = power_up.piece {
+                    pieces.push_back(piece);
+                }
                 entities.events.push(GameEvent::PowerUpCollected {
                     power_up: power_up.power_up,
                     position: vec2(power_up.x + power_up.width / 2., paddle_hitbox.y),
@@ -77,6 +81,14 @@ impl ActiveEffects {
                 continue;
             };
             // Apply ordinary pickups even when several boxes land in the same frame.
+            if power_up == PowerUp::CussengAldi
+                && let Some(piece) = pieces.pop_front()
+            {
+                entities.heroes.aldi.collect(piece);
+                if piece == crate::aldi::SWEATER {
+                    entities.player.add_sweater();
+                }
+            }
             let request = self.activate(entities, settings, now, power_up);
             session = session.or(request);
         }
@@ -98,6 +110,7 @@ impl ActiveEffects {
                 ));
             }
             PowerUp::VerraeterAnBord => return Some(Minigame::pirates()),
+            PowerUp::CussengAldi => {} // Piece resolved by collect.
             PowerUp::ExtraBall => entities.balls.push(Ball::new()),
             PowerUp::EspressoMartini => {
                 entities.extra_lives = entities.extra_lives.saturating_add(1);
@@ -245,6 +258,7 @@ mod tests {
             for power_up in pickups {
                 let (width, height) = power_up.info().size;
                 entities.falling_power_ups.push(FallingPowerUp {
+                    piece: None,
                     x: hitbox.x,
                     y: hitbox.y,
                     width,
@@ -302,6 +316,7 @@ mod tests {
         entities.balls[0].velocity_y = 1.;
         entities.balls[0].velocity_x = 0.;
         let item = FallingPowerUp {
+            piece: None,
             x: 420.,
             y: paddle.y - 60.,
             width: 20.,
@@ -311,6 +326,7 @@ mod tests {
         };
         entities.falling_power_ups.extend([
             FallingPowerUp {
+                piece: None,
                 x: 0.,
                 y: paddle.y + paddle.height - 1.,
                 ..item
