@@ -33,15 +33,32 @@ references of my friend group.
   - [x] cowbell (Yachter toast that knocks balls upward)
   - [x] extra life power up
   - [ ] moses (removes middle blocks and splits pool water)
-  - [ ] fliesentisch (wichtig! not sure what this should do yet)
+  - [ ] fliesentisch (wichtig! not sure what this should do yet)(klos - nimm einfach das bild)
   - [ ] bad version of items, you can hardly recgonize and if you pick it up it will joke about your mother.
   - [ ] clock item that span aldiman after 3 levels
+  - [ ] ofen: (jumping mini game over the pieces of woot): spawn a shitlot of fireballs
+  - [ ] pasi: grow a weed plantage. let's an urwald grow.
+  - [ ] emma is cold everytime
   - [ ] separate verions of background games
   - [ ] badman x harry potter x rabbit x dieing tiger in the backbground
   - [ ] marian fucks over the acholhol shelf
   - [ ] marian is a bad person (as a tiger)
   - [ ] pasi as the god of forge. upgrades every item (needs to include multiple item lvls)
   - [ ] fireball x fliesentisch interaction
+  - [ ] moeven and lighthouse
+  - [ ] red vinni -> he's basically dieing
+  - [ ] special formation easter eggs (or on hard settings instead of bricks)
+  - [ ] sleeping felix as roudblock - can block downfalling balls and does nothing beside it
+  - [ ] ems als zwerg
+  - [ ] danny falls over
+  - [ ] stockbrot
+  - [ ] kapuff manager to explain items
+  - [ ] sadges for hannes & guru
+  - [ ] kata.b. thinks it's dirty
+  - [ ] kata kai brings in a horse
+  - [ ] freezer you need to load aup
+  - [ ] sam gets scammed
+  - [ ] gerade no sound (weingut jonas)
   - [x] Beamer (mirrored balls break bricks for 12 seconds)
   - [x] pool (rising water bounces balls back for eight seconds)
   - [x] Gabelstapler (takes 30 seconds to move one brick, which you can still hit on the forks)
