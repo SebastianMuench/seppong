@@ -115,7 +115,11 @@ impl Effects {
                 piercing,
             } => self.hit(rect, hits_before, true, piercing),
             GameEvent::LevelCleared => self.celebrate(),
-            GameEvent::ToastClink
+            GameEvent::BulbShattered(pos) => {
+                self.burst(pos, Shape::Pixel, &[GOLD, WHITE, ARCADE_GOLD], 16, 104.)
+            }
+            GameEvent::Breaker
+            | GameEvent::ToastClink
             | GameEvent::BassWave(_)
             | GameEvent::WebShot
             | GameEvent::WebAttached

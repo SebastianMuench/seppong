@@ -84,7 +84,7 @@ impl Sauna {
         let count = live.clone().count();
         if count > 0 {
             let (col, row) = live.nth(rand::gen_range(0, count)).unwrap();
-            let brick = entities.grid.block_rect(col, row);
+            let brick = entities.blocks[row][col].rect(entities.grid, col, row);
             self.drops
                 .push(vec2(brick.x + brick.width / 2., brick.y + brick.height));
         }

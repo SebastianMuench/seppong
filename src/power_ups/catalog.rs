@@ -228,11 +228,27 @@ catalog! {
         centered: true,
         weight: 1,
     },
+    LightSwitch {
+        name: Localized("Lichtschalter", "Light Switch"),
+        description: Localized("Links draußen, rechts drinnen. Drei Glühbirnen oder 20 s Wackelkontakt!", "Left outside, right inside. Win three bulbs or face 20 s of dodgy lights!"),
+        icon: Icon::Pixel("assets/light-switch.png"),
+        size: (42., 42.),
+        centered: true,
+        weight: 1,
+    },
     CussengAldi {
         name: Localized("Cusseng Aldi", "Cusseng Aldi"),
         description: Localized("Sammle Socken, Sneaker und Pullover über mehrere Level. Cusseng Aldi kämpft bis Levelende!", "Collect socks, sneakers and a sweater across levels. Cusseng Aldi fights until level end!"),
         icon: Icon::Pixel("assets/cusseng-aldi.png"),
         size: (44., 44.),
+        centered: true,
+        weight: 1,
+    },
+    Forklift {
+        name: Localized("Gabelstapler", "Forklift"),
+        description: Localized("Braucht 30 Sekunden für einen einzigen Stein.", "Takes 30 seconds to move one brick."),
+        icon: Icon::Image("assets/gabelstapler.png"),
+        size: (66., 44.),
         centered: true,
         weight: 1,
     },
@@ -282,6 +298,7 @@ fn mobile_icon(kind: PowerUp, image: &Image) -> Option<image::RgbaImage> {
         PowerUp::BeerFountain => 58,
         PowerUp::ElDorado => 53,
         PowerUp::VerraeterAnBord => 49,
+        PowerUp::Forklift => 66,
         _ => return None,
     };
     let longest = w.max(h);

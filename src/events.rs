@@ -17,6 +17,8 @@ pub enum GameEvent {
     },
     BallLost,
     ToastClink,
+    Breaker,
+    BulbShattered(Vec2),
     BassWave(usize),
     WebShot,
     WebAttached,

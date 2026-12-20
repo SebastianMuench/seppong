@@ -247,6 +247,17 @@ impl Game {
         }
         draw::background::shade();
         draw_game(self);
+        let show_aldi = matches!(self.state, GameState::Playing)
+            && self
+                .settings
+                .enabled_items
+                .contains(&crate::entities::PowerUp::CussengAldi);
+        let aldi = self.world.entities.heroes.aldi;
+        if show_aldi {
+            draw::camera_offset(crate::aldi_draw::shake(aldi));
+            crate::aldi_draw::draw(aldi, draw::board_aspect());
+        }
+        draw::light_switch::dim(self);
         draw::hud(
             self.settings.language,
             self.world.entities.level + 1,
@@ -261,18 +272,8 @@ impl Game {
             &self.world.entities.heroes,
         );
         draw::extra_lives(self.world.entities.extra_lives);
-        if matches!(self.state, GameState::Playing)
-            && self
-                .settings
-                .enabled_items
-                .contains(&crate::entities::PowerUp::CussengAldi)
-        {
-            let aldi = self.world.entities.heroes.aldi;
-            draw::camera_offset(crate::aldi_draw::shake(aldi));
-            crate::aldi_draw::draw(aldi, draw::board_aspect());
-            if aldi.summon.is_none() {
-                draw::aldi_tracker(aldi);
-            }
+        if show_aldi && aldi.summon.is_none() {
+            draw::aldi_tracker(aldi);
         }
     }
 }

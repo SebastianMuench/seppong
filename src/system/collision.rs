@@ -33,7 +33,7 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
                     if block.hits_left == 0 {
                         continue;
                     }
-                    let rect = entities.grid.block_rect(i, j);
+                    let rect = block.rect(entities.grid, i, j);
                     let center = vec2(x, ball.y);
                     let lo = vec2(rect.x, rect.y);
                     let closest = center.clamp(lo, lo + vec2(rect.width, rect.height));
@@ -56,7 +56,7 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
                 if block.hits_left == 0 {
                     continue;
                 }
-                let rect = entities.grid.block_rect(i, j);
+                let rect = block.rect(entities.grid, i, j);
                 if let Some(contact) = super::block_contact::contact(ball, rect) {
                     contacts.push((contact, i, j, rect));
                 }
@@ -96,7 +96,7 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
                 if block.hits_left > 0 {
                     hit_ball_block(
                         block,
-                        entities.grid.block_rect(i, j),
+                        block.rect(entities.grid, i, j),
                         false,
                         2,
                         &mut entities.events,
@@ -112,7 +112,7 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
         if block.hits_left > 0 {
             hit_ball_block(
                 block,
-                entities.grid.block_rect(i, j),
+                block.rect(entities.grid, i, j),
                 fire,
                 u8::from(entities.door_boost),
                 &mut entities.events,
@@ -121,18 +121,47 @@ pub fn handle_block_collision(entities: &mut GameEntities, beamer: bool) {
             );
         }
     }
+    hit_with_bulbs(entities);
+}
+
+fn hit_with_bulbs(entities: &mut GameEntities) {
+    // Use the same swept contact as a real ball, but only damage the first
+    // brick along the path, even when crossing a seam at high speed.
+    let mut bulbs = std::mem::take(&mut entities.bulbs);
+    bulbs.retain(|bulb| {
+        let mut first = None;
+        for (j, row) in entities.blocks.iter().enumerate() {
+            for (i, block) in row.iter().enumerate() {
+                if block.hits_left == 0 {
+                    continue;
+                }
+                let rect = block.rect(entities.grid, i, j);
+                if let Some(hit) = super::block_contact::contact(bulb, rect)
+                    && first.is_none_or(|(time, _, _)| hit.time < time)
+                {
+                    first = Some((hit.time, j, i));
+                }
+            }
+        }
+        let Some((_, j, i)) = first else {
+            return true;
+        };
+        damage_block(entities, j, i, false);
+        entities
+            .events
+            .push(GameEvent::BulbShattered(vec2(bulb.x, bulb.y)));
+        false
+    });
+    entities.bulbs = bulbs;
 }
 
 pub fn update_lava_lamp(entities: &mut GameEntities, dt: f32, fountain: bool) {
     use crate::power_ups::lava_lamp::RADIUS;
     let paddle = entities.player.active_hitbox(fountain);
     entities.lava_lamp.advance(dt, paddle, |pos| {
-        if pos.y - RADIUS >= entities.grid.brick_area_height() {
-            return false;
-        }
         for (j, row) in entities.blocks.iter_mut().enumerate().rev() {
             for (i, block) in row.iter_mut().enumerate() {
-                let rect = entities.grid.block_rect(i, j);
+                let rect = block.rect(entities.grid, i, j);
                 if block.hits_left > 0 && block_collides(pos.x, pos.y, RADIUS, &rect) {
                     hit_block(
                         block,
@@ -160,7 +189,7 @@ pub(crate) fn damage_block(entities: &mut GameEntities, row: usize, column: usiz
     if block.hits_left > 0 {
         hit_block(
             block,
-            entities.grid.block_rect(column, row),
+            block.rect(entities.grid, column, row),
             piercing,
             &mut entities.events,
             &mut entities.falling_power_ups,
@@ -242,7 +271,7 @@ fn spawn_falling_power_up(
     });
 }
 
-fn block_collides(x: f32, y: f32, radius: f32, block: &BlockCoordinates) -> bool {
+pub(crate) fn block_collides(x: f32, y: f32, radius: f32, block: &BlockCoordinates) -> bool {
     x + radius > block.x
         && x - radius < block.x + block.width
         && y + radius > block.y
@@ -250,7 +279,7 @@ fn block_collides(x: f32, y: f32, radius: f32, block: &BlockCoordinates) -> bool
 }
 
 pub fn handle_side_collision(entities: &mut GameEntities) {
-    for ball in entities.balls.iter_mut() {
+    for ball in entities.balls.iter_mut().chain(&mut entities.bulbs) {
         if ball.is_held() {
             continue;
         }
@@ -268,7 +297,7 @@ pub fn handle_side_collision(entities: &mut GameEntities) {
 }
 
 pub fn handle_top_collision(entities: &mut GameEntities) {
-    for ball in entities.balls.iter_mut() {
+    for ball in entities.balls.iter_mut().chain(&mut entities.bulbs) {
         if ball.is_held() {
             continue;
         }
@@ -339,13 +368,40 @@ fn handle_ball_paddle_collision(
     false
 }
 
+fn launch_bulb(mut ball: Ball) -> Ball {
+    // Sticky catches stash the incoming velocity and zero both components.
+    if let Some(held) = ball.held_by_paddle.take() {
+        ball.velocity_x = held.release_velocity_x;
+        ball.velocity_y = held.release_velocity_y;
+    }
+    let speed = ball.velocity_x.hypot(ball.velocity_y);
+    let angle = ball.velocity_x.atan2(ball.velocity_y.abs());
+    let offset = if angle > 0. { -0.36 } else { 0.36 };
+    ball.velocity_x = (angle + offset).sin() * speed;
+    ball.velocity_y = -(angle + offset).cos() * speed;
+    ball.prev_x = ball.x;
+    ball.prev_y = ball.y;
+    ball.ball_effect = BallEffect::Normal;
+    ball.slow_remaining = 0.;
+    ball.projection_contacts = Default::default();
+    ball
+}
+
 pub fn handle_paddle_collision(entities: &mut GameEntities, fountain: bool) {
     let paddle_hitbox = entities.player.active_hitbox(fountain);
     let paddle_velocity_x = entities.player.velocity_x;
     let sticky_active = entities.player.has_sticky_effect();
 
-    for ball in entities.balls.iter_mut() {
+    // Resolve existing bulbs first. Their returns never spend a charge.
+    for bulb in &mut entities.bulbs {
+        handle_ball_paddle_collision(bulb, paddle_hitbox, paddle_velocity_x, false);
+    }
+    for ball in &mut entities.balls {
         if handle_ball_paddle_collision(ball, paddle_hitbox, paddle_velocity_x, sticky_active) {
+            if entities.bulb_charges > 0 {
+                entities.bulb_charges -= 1;
+                entities.bulbs.push(launch_bulb(*ball));
+            }
             entities
                 .events
                 .push(GameEvent::PaddleHit(vec2(ball.x, paddle_hitbox.y)));
@@ -444,10 +500,65 @@ mod tests {
         let mut entities = GameEntities::new(0, 0, &[]);
         entities.blocks = [[Block::new(0, 0, &[]); BLOCKS_W]; BLOCKS_H];
         entities.blocks[0][0] = Block {
+            carried: None,
             hits_left: 3,
             power_up: Some(PowerUp::Grill),
         };
         entities
+    }
+
+    #[test]
+    fn three_bulbs_only_on_real_paddle_hits() {
+        let mut game = reinforced_board();
+        game.bulb_charges = 3;
+        let p = game.player.active_hitbox(false);
+        let incoming = ball_at(p.x + p.width / 2., p.y - 4., 3., 4.);
+        game.balls[0] = incoming;
+        handle_paddle_collision(&mut game, false);
+        assert_eq!(game.bulb_charges, 2);
+        assert_eq!(game.bulbs.len(), 1);
+        let b = game.bulbs[0];
+        assert!(b.velocity_y < 0. && b.velocity_x != game.balls[0].velocity_x);
+        assert_approx_eq(speed(b.velocity_x, b.velocity_y), 5.);
+        game.bulbs[0] = incoming;
+        handle_paddle_collision(&mut game, false);
+        assert_eq!(game.bulb_charges, 2);
+        assert!(game.bulbs[0].velocity_y < 0.);
+        game.player
+            .paddle_effects
+            .push(crate::entities::PaddleEffect::Sticky { expires_at: 20. });
+        game.balls = vec![incoming; 3];
+        handle_paddle_collision(&mut game, false);
+        handle_paddle_collision(&mut game, false);
+        assert_eq!(game.bulb_charges, 0);
+        assert_eq!(game.bulbs.len(), 3);
+        assert!(game.balls.iter().all(Ball::is_held));
+        assert!(game.bulbs.iter().all(|b| !b.is_held() && b.velocity_y < 0.));
+    }
+
+    #[test]
+    fn bulb_shatters_on_first_brick_without_boost_or_projection() {
+        let mut game = reinforced_board();
+        game.balls.clear();
+        game.door_boost = true;
+        game.blocks[0][1] = game.blocks[0][0];
+        game.bulbs.push(Ball {
+            prev_x: 54.,
+            prev_y: 29.,
+            ..ball_at(53., 28., -1., -1.)
+        });
+        handle_block_collision(&mut game, true);
+        assert!(game.bulbs.is_empty());
+        assert_eq!(game.blocks[0][0].hits_left, 3);
+        assert_eq!(game.blocks[0][1].hits_left, 2);
+        assert!(game.falling_power_ups.is_empty());
+        assert_eq!(
+            game.events
+                .iter()
+                .filter(|e| matches!(e, GameEvent::BulbShattered(_)))
+                .count(),
+            1
+        );
     }
 
     #[test]

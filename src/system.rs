@@ -1,5 +1,5 @@
 pub(crate) mod block_contact;
-pub(crate) use collision::{calculate_paddle_bounce_velocity, damage_block};
+pub(crate) use collision::{block_collides, calculate_paddle_bounce_velocity, damage_block};
 mod collision;
 mod movement;
 

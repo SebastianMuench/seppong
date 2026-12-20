@@ -30,7 +30,7 @@ pub fn draw_game(game: &Game) {
     for (j, row) in game.world.entities.blocks.iter().enumerate().take(BLOCKS_H) {
         for (i, block) in row.iter().enumerate().take(BLOCKS_W) {
             if block.hits_left > 0 {
-                let brick = game.world.entities.grid.block_rect(i, j);
+                let brick = block.rect(game.world.entities.grid, i, j);
                 let crate::entities::BlockCoordinates {
                     x,
                     y,
@@ -132,6 +132,10 @@ pub fn draw_game(game: &Game) {
         }
     }
 
+    for delivery in &game.world.active.forklifts {
+        super::forklift::draw(game, delivery, aspect);
+    }
+
     if let Some(effect) = &game.world.active.partybox {
         super::partybox::draw_partybox(game.textures.power_up(PowerUp::PartyBox), effect);
     }
@@ -212,6 +216,7 @@ pub fn draw_game(game: &Game) {
         }
     }
 
+    super::light_switch::bulbs(game, aspect);
     for power_up in game.world.entities.falling_power_ups.iter() {
         game.effects.glow(power_up);
         let center = vec2(

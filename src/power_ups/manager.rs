@@ -25,7 +25,9 @@ pub struct ActiveEffects {
     pub pool: Option<Pool>,
     pub table: Option<super::table::Table>,
     pub beamer_remaining: f32,
+    pub blackout: Option<crate::minigames::light_switch::Blackout>,
     pub spider_pig: Option<super::spider_pig::SpiderPig>,
+    pub forklifts: Vec<super::forklift::Delivery>,
     pub sauna: super::sauna::Sauna,
     pub partybox: Option<PartyBox>,
 }
@@ -103,6 +105,11 @@ impl ActiveEffects {
         power_up: PowerUp,
     ) -> Option<Minigame> {
         match power_up {
+            PowerUp::LightSwitch => {
+                return Some(Minigame::LightSwitch(
+                    crate::minigames::light_switch::Challenge::new(),
+                ));
+            }
             PowerUp::Door => return Some(Minigame::Door(crate::minigames::door::Challenge::new())),
             PowerUp::Seppong => {
                 return Some(Minigame::Seppong(
@@ -145,6 +152,16 @@ impl ActiveEffects {
             PowerUp::Kenner => self.kenner = Some(Default::default()),
             PowerUp::Beamer => self.beamer_remaining = 12.,
             PowerUp::PinkDonut => self.spider_pig = Some(Default::default()),
+            PowerUp::Forklift => {
+                if let Some(trip) = super::forklift::start(
+                    entities,
+                    self.beamer_remaining > 0.,
+                    now,
+                    &self.forklifts,
+                ) {
+                    self.forklifts.push(trip);
+                }
+            }
             PowerUp::Sauna => self.sauna.activate(),
             PowerUp::Fliesentisch => self.table = super::table::Table::new(&settings.enabled_items),
             PowerUp::Pool => activate_modifier(&mut self.pool),
@@ -176,6 +193,11 @@ impl ActiveEffects {
             self.spider_pig = None;
         }
         self.beamer_remaining = (self.beamer_remaining - dt).max(0.);
+        self.forklifts
+            .retain(|delivery| delivery.advance(now, entities));
+        if self.blackout.is_some_and(|b| b.expired(now)) {
+            self.blackout = None;
+        }
         entities.player.update_paddle_effects(now);
         if now > self.rainbow_mode_end_time {
             self.rainbow_mode_end_time = 0.0;
@@ -249,6 +271,7 @@ mod tests {
             let pickups = [
                 first,
                 PowerUp::PinkDonut,
+                PowerUp::Forklift,
                 PowerUp::Sauna,
                 PowerUp::ExtraBall,
                 PowerUp::FireBall,
@@ -284,6 +307,7 @@ mod tests {
                 .collect();
             assert_eq!(collected, pickups);
             assert!(active.spider_pig.is_some());
+            assert_eq!(active.forklifts.len(), 1);
             assert_eq!(entities.balls.len(), 2);
             assert!(active.sauna.active());
             assert!(

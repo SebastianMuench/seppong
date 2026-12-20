@@ -325,12 +325,18 @@ impl Ball {
 pub struct Block {
     pub hits_left: u8,
     pub power_up: Option<PowerUp>,
+    pub carried: Option<BlockCoordinates>,
 }
 
 impl Block {
+    pub fn rect(&self, grid: crate::levels::Grid, col: usize, row: usize) -> BlockCoordinates {
+        self.carried.unwrap_or_else(|| grid.block_rect(col, row))
+    }
+
     pub fn new(hits_left: u8, drop_chance: u32, items: &[PowerUp]) -> Self {
         Block {
             hits_left,
+            carried: None,
             power_up: if hits_left == 0 {
                 None
             } else {

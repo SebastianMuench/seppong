@@ -1,5 +1,6 @@
 pub mod door;
 pub mod expedition;
+pub mod light_switch;
 pub mod pirates;
 pub mod seppong;
 
@@ -28,6 +29,7 @@ pub enum Minigame {
     Pirates(pirates::Challenge),
     Expedition(expedition::Challenge),
     Door(door::Challenge),
+    LightSwitch(light_switch::Challenge),
 }
 
 impl Minigame {
@@ -37,6 +39,17 @@ impl Minigame {
 
     pub fn advance(&mut self, game: &mut Game, press: Option<Vec2>, dt: f32) -> ChallengeOutcome {
         match self {
+            Self::LightSwitch(c) => {
+                let pending = c.result.is_none();
+                let outcome = c.advance(draw::light_switch::input(press), dt);
+                if pending && c.result == Some(ChallengeOutcome::Lost) {
+                    game.world
+                        .entities
+                        .events
+                        .push(crate::events::GameEvent::Breaker);
+                }
+                outcome
+            }
             Self::Door(c) => c.advance(&mut game.world, draw::door::input(press), dt),
             Self::Seppong(c) => {
                 if c.phase == seppong::Phase::Reward {
@@ -65,6 +78,7 @@ impl Minigame {
     pub fn draw(self, game: &Game) {
         match self {
             Self::Door(c) => draw::door::draw(game, c),
+            Self::LightSwitch(c) => draw::light_switch::draw(game, c),
             Self::Seppong(c) => draw::seppong::draw(game, c),
             Self::Expedition(c) => draw::expedition::draw(game, c),
             Self::Pirates(challenge) => draw::pirates::draw(game, challenge),

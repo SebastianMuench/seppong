@@ -19,7 +19,8 @@ pub fn draw(game: &Game, pig: &SpiderPig, aspect: f32) {
         + (WORLD_H + height) * fall * fall;
     let center = vec2(x, y + height / 2.);
     if let Some((row, col, web)) = pig.web() {
-        let brick = game.world.entities.grid.block_rect(col, row);
+        let entities = &game.world.entities;
+        let brick = entities.blocks[row][col].rect(entities.grid, col, row);
         let target = vec2(brick.x + brick.width / 2., brick.y + brick.height / 2.);
         let start = center + vec2(width * if right { 0.39 } else { -0.39 }, -height * 0.14);
         let end = match web {

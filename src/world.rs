@@ -26,6 +26,8 @@ pub struct GameEntities {
     pub events: Vec<GameEvent>,
     pub player: Paddle,
     pub balls: Vec<Ball>,
+    pub bulbs: Vec<Ball>,
+    pub bulb_charges: u8,
     pub extra_lives: u32,
     pub blocks: Board,
     pub grid: Grid,
@@ -51,6 +53,8 @@ impl GameEntities {
                 Paddle::new()
             },
             balls: vec![Ball::new()],
+            bulbs: Vec::new(),
+            bulb_charges: 0,
             extra_lives: 0,
             grid,
             blocks: grid.new_board(level, drop_chance, items),
@@ -224,6 +228,17 @@ impl World {
             ChallengeOutcome::Won => GameEvent::MinigameWon,
             ChallengeOutcome::Lost => GameEvent::MinigameLost,
         };
+        if let Minigame::LightSwitch(challenge) = session {
+            if outcome == ChallengeOutcome::Won {
+                self.entities.bulb_charges = 3;
+                self.active.blackout = None;
+            } else {
+                self.active.blackout = Some(crate::minigames::light_switch::Blackout::new(
+                    self.timers.now,
+                    challenge.insult,
+                ));
+            }
+        }
         self.entities.events.push(event);
         let outcome = self.resolve_round(None);
         if matches!(outcome, RoundOutcome::Playing) {
@@ -283,6 +298,9 @@ impl World {
         update_held_ball_positions(&mut entities.balls, entities.player.active_hitbox(fountain));
         update_ball_previous_position(&mut entities.balls);
         update_ball_position(&mut entities.balls, STEP);
+        update_ball_previous_position(&mut entities.bulbs);
+        update_ball_position(&mut entities.bulbs, STEP);
+        entities.bulbs.retain(|b| b.y - b.radius <= crate::WORLD_H);
         for ball in &entities.balls {
             if !ball.is_held() {
                 entities.events.push(GameEvent::BallMoved {
@@ -318,6 +336,7 @@ impl World {
         if self.timers.now > self.timers.next_speed_increase_time {
             self.timers.next_speed_increase_time = self.timers.now + 10.;
             increase_speed(&mut self.entities.balls, BALL_SPEED_MULTIPLIER);
+            increase_speed(&mut self.entities.bulbs, BALL_SPEED_MULTIPLIER);
         }
     }
 
@@ -370,6 +389,121 @@ impl World {
         if input.release_ball {
             release_sticky_balls(&mut self.entities);
         }
+    }
+}
+
+#[cfg(test)]
+mod light_switch_tests {
+    use super::*;
+    use crate::minigames::light_switch::Challenge;
+
+    #[test]
+    fn switch_pickup_starts_one_challenge_and_preserves_other_items() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        let p = world.entities.player.active_hitbox(false);
+        for power_up in [
+            PowerUp::LightSwitch,
+            PowerUp::EspressoMartini,
+            PowerUp::Door,
+        ] {
+            world.entities.falling_power_ups.push(FallingPowerUp {
+                piece: None,
+                x: p.x + p.width / 2.,
+                y: p.y - 5.,
+                width: 10.,
+                height: 10.,
+                power_up,
+                velocity_y: 0.,
+            });
+        }
+        let session = world.handle_collision(STEP, &settings);
+        assert!(matches!(session, Some(Minigame::LightSwitch(_))));
+        assert_eq!(world.entities.extra_lives, 1);
+        assert!(world.entities.falling_power_ups.is_empty());
+    }
+
+    #[test]
+    fn last_brick_hit_by_a_bulb_drops_its_item_and_clears_the_board() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        for b in world.entities.blocks.iter_mut().flatten() {
+            b.hits_left = 0;
+        }
+        world.entities.blocks[0][0] = Block {
+            carried: None,
+            hits_left: 1,
+            power_up: Some(PowerUp::LightSwitch),
+        };
+        world.entities.bulbs.push(Ball {
+            x: 25.,
+            y: 28.,
+            prev_x: 25.,
+            prev_y: 32.,
+            radius: 5.,
+            velocity_x: 0.,
+            velocity_y: -4.,
+            ..Ball::new()
+        });
+        let session = world.handle_collision(STEP, &settings);
+        assert!(matches!(
+            world.resolve_round(session),
+            RoundOutcome::LevelCleared
+        ));
+        assert_eq!(world.entities.falling_power_ups.len(), 1);
+        assert_eq!(
+            world.entities.falling_power_ups[0].power_up,
+            PowerUp::LightSwitch
+        );
+    }
+
+    #[test]
+    fn switch_resolution_and_charges_stay_with_the_level() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        let switch = Minigame::LightSwitch(Challenge::new());
+        world.resolve_minigame(switch, ChallengeOutcome::Running);
+        assert_eq!(world.entities.bulb_charges, 0);
+        world.resolve_minigame(switch, ChallengeOutcome::Lost);
+        assert!(world.active.blackout.is_some());
+        assert_eq!(world.timers.resume_fraction(), 1.);
+        world.timers.now = 20.;
+        world.update_entities(STEP, 1., &settings);
+        assert!(world.active.blackout.is_none());
+        world.resolve_minigame(switch, ChallengeOutcome::Lost);
+        world.entities.bulb_charges = 1;
+        world.resolve_minigame(switch, ChallengeOutcome::Won);
+        assert_eq!(world.entities.bulb_charges, 3);
+        assert!(world.active.blackout.is_none());
+        let next = World::new(1, Grid::Standard, &settings);
+        assert_eq!(next.entities.bulb_charges, 0);
+        assert!(next.entities.bulbs.is_empty());
+    }
+
+    #[test]
+    fn bulbs_neither_cost_nor_save_a_life() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        world.entities.extra_lives = 1;
+        world.entities.bulbs.push(Ball {
+            y: crate::WORLD_H + 100.,
+            ..Ball::new()
+        });
+        world.update_entities(STEP, 1., &settings);
+        assert!(world.entities.bulbs.is_empty());
+        assert!(
+            !world
+                .entities
+                .events
+                .iter()
+                .any(|e| matches!(e, GameEvent::BallLost))
+        );
+        world.entities.bulbs.push(Ball::new());
+        world.entities.balls.clear();
+        assert!(matches!(world.resolve_round(None), RoundOutcome::Playing));
+        assert_eq!(world.entities.extra_lives, 0);
+        world.entities.balls.clear();
+        assert!(matches!(world.resolve_round(None), RoundOutcome::GameOver));
     }
 }
 
@@ -853,6 +987,7 @@ mod tests {
                 block.hits_left = 0;
             }
             entities.blocks[9][5] = Block {
+                carried: None,
                 hits_left: 2,
                 power_up: Some(PowerUp::LavaLamp),
             };

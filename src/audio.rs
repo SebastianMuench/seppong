@@ -32,6 +32,7 @@ clips! {
     Pickup=>"pickup-spark", Lost=>"cap-whistle", Fountain=>"fountain-fizz",
     Bell=>"cowbell", Left=>"partybox-left", Right=>"partybox-right",
     Shot=>"web-shot", Stick=>"web-stick",
+    Breaker=>"breaker",
     Punch=>"door-punch", Swish=>"glove-swish",
 }
 
@@ -87,6 +88,7 @@ fn effect(event: GameEvent) -> Option<Clip> {
                 Clip::Right
             }
         }
+        Breaker => Clip::Breaker,
         ToastClink => Clip::Bell,
         WebShot => Clip::Shot,
         WebAttached => Clip::Stick,
