@@ -31,7 +31,7 @@ references of my friend group.
 - [ ] highscores
 - [ ] more power ups
   - [x] cowbell (Yachter toast that knocks balls upward)
-  - [ ] extra life power up
+  - [x] extra life power up
   - [ ] fliesentisch (wichtig! not sure what this should do yet)
   - [x] Beamer (mirrored balls break bricks for 12 seconds)
   - [x] pool (rising water bounces balls back for eight seconds)
