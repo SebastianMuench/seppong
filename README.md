@@ -32,9 +32,19 @@ references of my friend group.
 - [ ] more power ups
   - [x] cowbell (Yachter toast that knocks balls upward)
   - [x] extra life power up
+  - [ ] moses (removes middle blocks and splits pool water)
   - [ ] fliesentisch (wichtig! not sure what this should do yet)
+  - [ ] bad version of items, you can hardly recgonize and if you pick it up it will joke about your mother.
+  - [ ] clock item that span aldiman after 3 levels
+  - [ ] separate verions of background games
+  - [ ] badman x harry potter x rabbit x dieing tiger in the backbground
+  - [ ] marian fucks over the acholhol shelf
+  - [ ] marian is a bad person (as a tiger)
+  - [ ] pasi as the god of forge. upgrades every item (needs to include multiple item lvls)
+  - [ ] fireball x fliesentisch interaction
   - [x] Beamer (mirrored balls break bricks for 12 seconds)
   - [x] pool (rising water bounces balls back for eight seconds)
+  - [x] Gabelstapler (takes 30 seconds to move one brick, which you can still hit on the forks)
   - [x] JBL PartyBox 300 (alternating bass waves briefly slow balls on contact)
   - [ ] Mo power up (music skips and cycles between louder and quieter)
 
