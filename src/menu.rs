@@ -87,6 +87,8 @@ impl MainMenuState {
 
 #[derive(Clone, Default)]
 pub struct GalleryState {
+    #[cfg(feature = "preview")]
+    pub preview_time: Option<f32>,
     pub layout: Layout,
     pub(crate) selected_index: usize,
 }
@@ -274,6 +276,8 @@ mod tests {
         let mut gallery = GalleryState {
             layout: Layout::Desktop,
             selected_index: Layout::Desktop.page_size() - 1,
+            #[cfg(feature = "preview")]
+            preview_time: None,
         };
         gallery.move_down();
         assert_eq!(gallery.page(), 1);

@@ -1,1 +1,4 @@
 /target
+/output/
+/scripts/visual/node_modules/
+/scripts/audio/__pycache__/

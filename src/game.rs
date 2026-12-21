@@ -20,7 +20,12 @@ use macroquad::{
     time::get_frame_time,
 };
 
+#[cfg(feature = "preview")]
+mod preview;
+
 pub struct Game {
+    #[cfg(feature = "preview")]
+    preview: preview::Preview,
     audio: Audio,
     pub world: World,
     pub effects: draw::particles::Effects,
@@ -37,6 +42,8 @@ impl Game {
         let settings = GameSettings::default();
 
         Game {
+            #[cfg(feature = "preview")]
+            preview: Default::default(),
             audio: Audio::new(&settings),
             world: World::new(0, Grid::Standard, &settings),
             effects: Default::default(),
@@ -85,6 +92,10 @@ impl Game {
 
     pub fn update(&mut self) {
         self.ui.gallery.layout = draw::layout();
+        #[cfg(feature = "preview")]
+        if self.update_preview() {
+            return;
+        }
         // Macroquad also emits mouse presses for short touches that end within one frame.
         let press =
             is_mouse_button_pressed(MouseButton::Left).then(|| Vec2::from(mouse_position()));

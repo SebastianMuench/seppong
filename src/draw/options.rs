@@ -364,6 +364,8 @@ pub fn draw_item_overview(
     let view = viewport();
     let half = half_height(view, gallery.layout);
     let t = get_time() as f32;
+    #[cfg(feature = "preview")]
+    let t = gallery.preview_time.unwrap_or(t);
     backdrop(true, t);
     if gallery.layout != Layout::Wide {
         pixel_title(

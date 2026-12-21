@@ -3,6 +3,9 @@ name = "Seppong"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+preview = []
+
 [dependencies]
 macroquad = { version = "0.4.15", features = ["audio"] }
 image = { version = "0.24.9", default-features = false }
