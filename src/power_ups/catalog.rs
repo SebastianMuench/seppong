@@ -8,7 +8,7 @@ enum Icon {
     PirateBox,
 }
 
-/// Gameplay impact, independent of drop weight.
+/// Stronger items receive fewer tickets in the drop pool.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tier {
     D,
@@ -68,7 +68,32 @@ pub struct ItemInfo {
 #[derive(Clone, Copy)]
 struct Localized(&'static str, &'static str);
 
+#[test]
+fn tier_odds_scale_with_item_weight() {
+    let mut item = *PowerUp::FireBall.info();
+    let tiers = [Tier::D, Tier::C, Tier::B, Tier::A, Tier::S];
+    for weight in [0, 1, 2] {
+        item.weight = weight;
+        let odds = tiers.map(|tier| {
+            item.tier = tier;
+            item.drop_weight()
+        });
+        assert_eq!(odds, [8, 7, 6, 5, 4].map(|n| n * u64::from(weight)));
+    }
+}
+
 impl ItemInfo {
+    fn drop_weight(&self) -> u64 {
+        let tickets = match self.tier {
+            Tier::D => 8,
+            Tier::C => 7,
+            Tier::B => 6,
+            Tier::A => 5,
+            Tier::S => 4,
+        };
+        tickets * u64::from(self.weight)
+    }
+
     pub fn name(&self, lang: Language) -> &'static str {
         lang.pick(self.name.0, self.name.1)
     }
@@ -335,13 +360,13 @@ impl PowerUp {
             .iter()
             .copied()
             .filter(|p| stocked || *p != Self::Fliesentisch);
-        let total: u32 = choices.clone().map(|p| p.info().weight).sum();
+        let total: u64 = choices.clone().map(|p| p.info().drop_weight()).sum();
         if total == 0 {
             return None;
         }
         let mut ticket = rand::gen_range(0, total);
         choices.find(|p| {
-            let weight = p.info().weight;
+            let weight = p.info().drop_weight();
             if ticket < weight {
                 true
             } else {
