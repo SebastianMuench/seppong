@@ -1,7 +1,7 @@
-"""Seppong Game Over — Last Drop. Run in output/audio."""
+"""Seppong Game Over — Last Drop."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 R=44100
 q=60/112.5
 N=int(R*4.2)

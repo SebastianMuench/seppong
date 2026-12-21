@@ -1,6 +1,6 @@
 """Soft chip blip for a wall rebound."""
 import numpy as np
-from scipy.io.wavfile import write
+from audio_files import write
 rate=44100
 t=np.arange(round(rate*.098))/rate
 phase=2*np.pi*(523.25*t-1.6*(1-np.exp(-118*t)))

@@ -1,6 +1,6 @@
 """Pickup Spark — a rising four-note chip arpeggio."""
 import numpy as np
-from scipy.io.wavfile import write
+from audio_files import write
 rate=44100
 t=np.arange(round(rate*.34))/rate
 mix=np.zeros_like(t)

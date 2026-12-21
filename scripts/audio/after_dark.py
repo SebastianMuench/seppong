@@ -1,7 +1,7 @@
-"""Seppong levels 5–6 — Pixel Parade — After Dark. Run in output/audio."""
+"""Seppong levels 5–6 — Pixel Parade — After Dark."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 R=44100
 q=60/136
 N=int(R*q*128)

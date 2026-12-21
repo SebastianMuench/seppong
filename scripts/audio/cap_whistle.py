@@ -1,6 +1,6 @@
 """One bottle cap falling out of play."""
 import numpy as np
-from scipy.io.wavfile import write
+from audio_files import write
 rate=44100
 u=np.arange(round(rate*.41))/(rate*.41)
 hz=940*2**(-2.28*u**1.45+.055*np.sin(2*np.pi*4*u)*u)

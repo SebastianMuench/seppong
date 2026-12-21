@@ -1,7 +1,7 @@
 """One bottle-cap strike against the glass paddle."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 rate=44100
 t=np.arange(round(rate*.24))/rate
 rng=np.random.default_rng(42)

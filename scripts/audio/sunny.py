@@ -1,7 +1,7 @@
-"""Seppong levels 1–2 — Sunny Side Up. Run in output/audio."""
+"""Seppong levels 1–2 — Sunny Side Up."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 R=44100
 q=60/126
 N=int(R*q*96)

@@ -1,9 +1,8 @@
-"""Render Seppong's specialty effects and assemble the selected audio. Run from output/audio."""
-from pathlib import Path
+"""Render Seppong's specialty effects and assemble the selected audio."""
 import subprocess
 from zipfile import ZipFile
 import numpy as np
-from scipy.io.wavfile import read,write
+from audio_files import OUTPUT, read, write
 from scipy.signal import butter,sosfilt,resample
 
 R=44100
@@ -24,7 +23,6 @@ def render(name,x,peak=None):
         x*=peak/np.max(abs(x))
     assert np.isfinite(x).all() and np.max(abs(x))<1
     write(name+'.wav',R,np.round(x*32767).astype(np.int16))
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-i',name+'.wav','-c:a','libvorbis','-q:a','7','-page_duration','50000' if len(x)<R else '1000000',name+'.ogg'],check=True)
 
 # A hollow metal shell with two prominent modes and a shorter clapper rattle.
 t=clock(.52)
@@ -99,12 +97,16 @@ stings=['caps-off','last-drop','zoom-2-3','zoom-3-4','record-scratch']
 sounds=['paddle-clink','stone-split','wall-blip','pickup-spark','cap-whistle','fountain-fizz','cowbell','partybox-pulse','web-shot','web-stick']
 selected=loops+stings+sounds
 for name in selected+['special-effects-preview']:
-    raw=subprocess.check_output(['ffmpeg','-loglevel','error','-i',name+'.ogg','-ar',str(R),'-ac','2','-f','f32le','-'])
+    raw=subprocess.check_output(['ffmpeg','-loglevel','error','-i',OUTPUT / (name+'.ogg'),'-ar',str(R),'-ac','2','-f','f32le','-'])
     samples=np.frombuffer(raw,dtype='<f4').reshape(-1,2)
     assert np.isfinite(samples).all() and .015<abs(samples).max()<1
     assert abs(len(samples)-len(wave(name)))<=128
     print(name,round(len(samples)/R,3),'peak dB',round(float(20*np.log10(abs(samples).max())),1))
-with ZipFile('seppong-audio.zip','w') as archive:
-    for group,names in [('loops',loops),('stings',stings),('effects',sounds)]:
-        for name in names:archive.write(name+'.ogg',group+'/'+name+'.ogg')
-    archive.write('cue-sheet.txt')
+groups = [('loops', loops), ('stings', stings), ('effects', sounds)]
+cue_sheet = OUTPUT / 'cue-sheet.txt'
+cue_sheet.write_text(''.join(f'{group}/{name}.ogg\n' for group, names in groups for name in names), encoding='utf-8')
+with ZipFile(OUTPUT / 'seppong-audio.zip', 'w') as archive:
+    for group, names in groups:
+        for name in names:
+            archive.write(OUTPUT / (name + '.ogg'), f'{group}/{name}.ogg')
+    archive.write(cue_sheet, cue_sheet.name)

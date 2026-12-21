@@ -1,5 +1,5 @@
 """One audition of the opening four bars at each arcade depth."""
-from scipy.io.wavfile import read, write
+from audio_files import read, write
 from scipy.signal import resample_poly
 import numpy as np
 rate, source=read('cap-hop.wav')

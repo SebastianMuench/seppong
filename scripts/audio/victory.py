@@ -1,7 +1,7 @@
-"""Seppong victory fanfare — Caps Off!. Run in output/audio."""
+"""Seppong victory fanfare — Caps Off!."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 R=44100
 q=60/150
 N=int(R*q*16)

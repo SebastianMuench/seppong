@@ -1,7 +1,7 @@
-"""Seppong levels 3–4 — Bottle Boogie. Run in output/audio."""
+"""Seppong levels 3–4 — Bottle Boogie."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 R=44100
 q=60/135
 N=int(R*q*96)

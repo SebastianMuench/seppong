@@ -1,7 +1,7 @@
 """Stone Split — compact two-stage fracture."""
 import numpy as np
 from scipy.signal import butter,sosfilt
-from scipy.io.wavfile import write
+from audio_files import write
 rate=44100
 rng=np.random.default_rng(954)
 t=np.arange(round(rate*.225))/rate

@@ -1,6 +1,6 @@
 """Beer Fountain activation — a cap snaps off and the foam rushes up."""
 import numpy as np
-from scipy.io.wavfile import write
+from audio_files import write
 from scipy.signal import butter,sosfilt
 rate=44100
 rng=np.random.default_rng(42)
