@@ -19,8 +19,8 @@ references of my friend group.
 - [x] implement a power up that let's the beer bottle rotate and
       'shoot' a stream that pushes balls up
 - [ ] rebalance power ups (either max amount or way lower drop chance) - this will be ongoing
-- [ ] Nice Game Won/Lost Screens
-- [ ] stylized background
+- [x] Nice Game Won/Lost Screens
+- [x] stylized background
 - [x] handling the paddle height scaling
 - [x] six progressively harder levels
 - [x] multi-hit bricks
@@ -33,15 +33,15 @@ references of my friend group.
   - [x] cowbell (Yachter toast that knocks balls upward)
   - [x] extra life power up
   - [ ] moses (removes middle blocks and splits pool water)
-  - [ ] fliesentisch (wichtig! not sure what this should do yet)(klos - nimm einfach das bild)
+  - [x] fliesentisch (wichtig! not sure what this should do yet)(klos - nimm einfach das bild)
   - [ ] bad version of items, you can hardly recgonize and if you pick it up it will joke about your mother.
-  - [ ] clock item that span aldiman after 3 levels
+  - [ ] clock item that spawns aldiman after 3 levels
   - [ ] ofen: (jumping mini game over the pieces of woot): spawn a shitlot of fireballs
   - [ ] pasi: grow a weed plantage. let's an urwald grow.
   - [ ] emma is cold everytime
   - [ ] separate verions of background games
   - [ ] badman x harry potter x rabbit x dieing tiger in the backbground
-  - [ ] marian fucks over the acholhol shelf
+  - [ ] marian fucks over the alcohol shelf
   - [ ] marian is a bad person (as a tiger)
   - [ ] pasi as the god of forge. upgrades every item (needs to include multiple item lvls)
   - [ ] fireball x fliesentisch interaction
@@ -56,11 +56,11 @@ references of my friend group.
   - [ ] erik auf e-scooter
   - [ ] raven kueth macht coolen trick und faellt ins feuer
   - [ ] sadges for hannes & guru
-  - [ ] kata.b. thinks it's dirty
+  - [ ] kata.b. thinks it's dirty - could clean up the background table :D
   - [ ] kata kai brings in a horse
   - [ ] freezer you need to load aup
   - [ ] sam gets scammed
-  - [ ] gerade no sound (weingut jonas)
+  - [ ] gerda no sound (weingut jonas)
   - [ ] kniescheiben mini game -> aua
   - [ ] bierflasche in der mitte kapuut -> hitbox greift da dann nicht
   - [ ] emma katta paula wine?? wackel ball -> only visual
