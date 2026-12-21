@@ -385,6 +385,7 @@ pub fn draw_item_overview(
     };
     for item in &POWER_UP_CATALOG[gallery.visible()] {
         measure_text(item.name(lang), None, typography(font_size).0, 1.);
+        measure_text(item.tier.label(), None, typography(16).0, 1.);
     }
     let hover = item_at(gallery, mouse_position().into());
     for i in gallery.visible() {
@@ -419,6 +420,10 @@ pub fn draw_item_overview(
             },
         );
         let status = vec2(rect.right() - 19., mid - rect.h / 2. + 12.);
+        let badge = vec2(rect.x + 14., status.y + 2.);
+        draw_rectangle(badge.x - 10., badge.y - 10., 20., 20., INK);
+        draw_rectangle(badge.x - 8., badge.y - 8., 16., 16., item.tier.color());
+        label(item.tier.label(), badge.x, badge.y, 16, INK);
         draw_rectangle(status.x - 15., status.y - 8., 30., 16., INK);
         let (state, color) = if active {
             (lang.pick("AN", "ON"), color_u8!(104, 235, 173, 255))

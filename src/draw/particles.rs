@@ -223,23 +223,27 @@ impl Effects {
     pub fn glow(&self, item: &FallingPowerUp) {
         let center = vec2(item.x + item.width / 2., item.y + item.height / 2.);
         let t = self.time * 3. + item.x;
-        let radius = item.width.max(item.height) * 0.48;
-        for scale in [0.8, 1., 1.2] {
+        let tier = item.power_up.info().tier;
+        let color = tier.color();
+        let strength = tier.intensity();
+        let radius = item.width.max(item.height) * (0.46 + 0.19 * strength);
+        let opacity = (0.04 + 0.12 * strength) * (1. + 0.15 * t.sin());
+        for scale in [0.8, 1., 1.2, 1.4] {
             draw_circle(
                 center.x,
                 center.y,
                 radius * scale,
                 Color {
-                    a: 0.09 + 0.03 * t.sin(),
-                    ..GOLD
+                    a: opacity * (1.8 - scale),
+                    ..color
                 },
             );
         }
         for phase in [t, t + std::f32::consts::PI] {
             let p = center + Vec2::from_angle(phase) * radius;
             let c = Color {
-                a: (phase * 2.).sin().abs(),
-                ..GOLD
+                a: (0.2 + 0.8 * strength) * (phase * 2.).sin().abs(),
+                ..color
             };
             draw_rectangle(p.x - 3., p.y - 1., 7., 2., c);
             draw_rectangle(p.x - 1., p.y - 3., 2., 7., c);

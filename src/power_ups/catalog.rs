@@ -8,8 +8,53 @@ enum Icon {
     PirateBox,
 }
 
+/// Gameplay impact, independent of drop weight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tier {
+    D,
+    C,
+    B,
+    A,
+    S,
+}
+
+impl Tier {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::D => "D",
+            Self::C => "C",
+            Self::B => "B",
+            Self::A => "A",
+            Self::S => "S",
+        }
+    }
+
+    pub fn color(self) -> Color {
+        match self {
+            Self::D => color_u8!(185, 193, 208, 255),
+            Self::C => color_u8!(91, 235, 151, 255),
+            Self::B => color_u8!(79, 177, 255, 255),
+            Self::A => color_u8!(202, 125, 255, 255),
+            Self::S => GOLD,
+        }
+    }
+
+    pub fn intensity(self) -> f32 {
+        self as u8 as f32 / Self::S as u8 as f32
+    }
+}
+
+#[test]
+fn glow_increases_with_power() {
+    let levels = [Tier::D, Tier::C, Tier::B, Tier::A, Tier::S].map(Tier::intensity);
+    assert_eq!(levels[0], 0.);
+    assert_eq!(levels[4], 1.);
+    assert!(levels.windows(2).all(|pair| pair[0] < pair[1]));
+}
+
 #[derive(Clone, Copy)]
 pub struct ItemInfo {
+    pub tier: Tier,
     pub power_up: PowerUp,
     name: Localized,
     description: Localized,
@@ -37,12 +82,13 @@ impl ItemInfo {
 macro_rules! catalog {
     (@eligible) => { false };
     (@eligible $value:literal) => { $value };
-    ($($kind:ident { $(table_eligible: $eligible:literal,)? name: $name:expr, $($fields:tt)* }),+ $(,)?) => {
+    ($($kind:ident { tier: $tier:expr, $(table_eligible: $eligible:literal,)? name: $name:expr, $($fields:tt)* }),+ $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum PowerUp { $($kind),+ }
         pub const POWER_UP_CATALOG: &[ItemInfo] = &[
             $(ItemInfo {
                 power_up: PowerUp::$kind,
+                tier: $tier,
                 table_eligible: catalog!(@eligible $($eligible)?),
                 name: $name,
                 $($fields)*
@@ -53,6 +99,7 @@ macro_rules! catalog {
 
 catalog! {
     ExtraBall {
+        tier: Tier::C,
         table_eligible: true,
         name: Localized("HOLY Energy", "HOLY Energy"),
         description: Localized("Bringt einen weiteren Ball ins Spiel.", "Adds another ball to the board."),
@@ -62,6 +109,7 @@ catalog! {
         weight: 1,
     },
     PaddleExpand {
+        tier: Tier::C,
         table_eligible: true,
         name: Localized("Monster Energy", "Monster Energy"),
         description: Localized("Verbreitert kurz deinen Schläger.", "Temporarily widens your paddle."),
@@ -71,6 +119,7 @@ catalog! {
         weight: 1,
     },
     RainbowMode {
+        tier: Tier::D,
         name: Localized("Zauberpilz", "Magic Mushroom"),
         description: Localized("Taucht das Spiel in wechselnde Regenbogenfarben.", "Cycles the game through the colors of the rainbow."),
         icon: Icon::Image("assets/magic-mushroom-power-up.png"),
@@ -79,6 +128,7 @@ catalog! {
         weight: 1,
     },
     FireBall {
+        tier: Tier::S,
         table_eligible: true,
         name: Localized("Fireball", "Fireball"),
         description: Localized("Alle Bälle brennen und durchschlagen Steine.", "Sets all balls on fire so they burn through bricks."),
@@ -88,6 +138,7 @@ catalog! {
         weight: 1,
     },
     BeerFountain {
+        tier: Tier::A,
         name: Localized("Biertrichter", "Beer Funnel"),
         description: Localized("Stellt die Flasche auf und schießt Bälle nach oben.", "Turns the bottle upright and blasts balls upward."),
         icon: Icon::Image("assets/beer-funnel-power-up.png"),
@@ -96,6 +147,7 @@ catalog! {
         weight: 1,
     },
     StickyPaddle {
+        tier: Tier::D,
         table_eligible: true,
         name: Localized("Camel Balls", "Camel Balls"),
         description: Localized("Bälle kleben fest. Finger heben oder Leertaste drücken.", "Balls stick to the paddle. Lift or press Space."),
@@ -105,6 +157,7 @@ catalog! {
         weight: 1,
     },
     Grill {
+        tier: Tier::A,
         name: Localized("Grill", "Grill"),
         description: Localized("Verwandelt die Steine in glühende Kohlen.", "Turns the bricks into hot coals."),
         icon: Icon::Image("assets/grill-power-up.png"),
@@ -113,6 +166,7 @@ catalog! {
         weight: 1,
     },
     Cowbell {
+        tier: Tier::B,
         name: Localized("Kuhglocke", "Cowbell"),
         description: Localized("Drei Yachter stoßen an und schlagen Bälle nach oben.", "Three Yachter toasts knock balls upward."),
         icon: Icon::Image("assets/cowbell-power-up.png"),
@@ -121,6 +175,7 @@ catalog! {
         weight: 1,
     },
     PartyBox {
+        tier: Tier::C,
         table_eligible: true,
         name: Localized("JBL PartyBox 300", "JBL PartyBox 300"),
         description: Localized("Acht Basswellen bremsen getroffene Bälle kurz ab.", "Eight bass waves briefly slow balls on contact."),
@@ -130,6 +185,7 @@ catalog! {
         weight: 1,
     },
     Pool {
+        tier: Tier::A,
         name: Localized("Pool", "Pool"),
         description: Localized("Das Wasser lässt Bälle acht Sekunden lang abprallen.", "Rising water bounces balls back for eight seconds."),
         icon: Icon::Image("assets/pool-power-up.png"),
@@ -138,6 +194,7 @@ catalog! {
         weight: 1,
     },
     Beamer {
+        tier: Tier::A,
         name: Localized("Beamer", "Projector"),
         description: Localized("Spiegelt Bälle für 12 s. Fang nur die echten!", "Mirrors balls for 12 seconds. Catch only the real ones!"),
         icon: Icon::Pixel("assets/beamer-power-up.png"),
@@ -146,6 +203,7 @@ catalog! {
         weight: 1,
     },
     Kenner {
+        tier: Tier::D,
         name: Localized("KENNER!", "KENNER!"),
         description: Localized("Steuert den Schläger und sammelt Items ein.", "Steers your paddle and catches items."),
         icon: Icon::Pixel("assets/kenner-power-up.png"),
@@ -154,6 +212,7 @@ catalog! {
         weight: 1,
     },
     LavaLamp {
+        tier: Tier::A,
         table_eligible: true,
         name: Localized("Lavalampe", "Lava Lamp"),
         description: Localized("Lava steigt vom Schläger auf und beschädigt Steine.", "Lava rises from your paddle and damages bricks."),
@@ -163,6 +222,7 @@ catalog! {
         weight: 1,
     },
     ElDorado {
+        tier: Tier::S,
         name: Localized("El Dorado", "El Dorado"),
         description: Localized("Erreiche den goldenen Tempel und wähle einen Helden.", "Reach the golden temple and choose a hero."),
         icon: Icon::Pixel("assets/el-dorado.png"),
@@ -171,6 +231,7 @@ catalog! {
         weight: 1,
     },
     VerraeterAnBord {
+        tier: Tier::B,
         name: Localized("Verräter an Bord!", "Traitor on Board!"),
         description: Localized("Finde den Meuterer. Der Kraken trifft eine Steinreihe.", "Find the mutineer to unleash the Kraken on a row of bricks."),
         icon: Icon::PirateBox,
@@ -179,6 +240,7 @@ catalog! {
         weight: 1,
     },
     Sauna {
+        tier: Tier::A,
         name: Localized("Schwitzfässle", "Schwitzfässle"),
         description: Localized("Die Steine schwitzen 15 Sekunden. Fang 3 Tropfen für einen Extraball!", "Bricks sweat for 15 seconds. Catch 3 drops for an extra ball!"),
         icon: Icon::Pixel("assets/schwitzfaessle.png"),
@@ -187,6 +249,7 @@ catalog! {
         weight: 1,
     },
     PinkDonut {
+        tier: Tier::B,
         table_eligible: true,
         name: Localized("Rosa Donut", "Pink Donut"),
         description: Localized("Spider-Schwein zieht 12 Sekunden lang mit seinen Netzen Steine zur Decke.", "Spider-Pig webs random bricks and pulls them to the ceiling for 12 seconds."),
@@ -196,6 +259,7 @@ catalog! {
         weight: 1,
     },
     EspressoMartini {
+        tier: Tier::B,
         table_eligible: true,
         name: Localized("Espresso Martini", "Espresso Martini"),
         description: Localized("Schenkt dir ein zusätzliches Leben.", "Grants you an extra life."),
@@ -205,6 +269,7 @@ catalog! {
         weight: 1,
     },
     Door {
+        tier: Tier::B,
         name: Localized("Boxhandschuh", "Boxing Glove"),
         description: Localized("Hol den Rucksack hinter der verschlossenen Tür!", "Get the backpack behind the locked door!"),
         icon: Icon::Pixel("assets/boxing-glove.png"),
@@ -213,6 +278,7 @@ catalog! {
         weight: 1,
     },
     Seppong {
+        tier: Tier::A,
         name: Localized("Seppong-Automat", "Seppong Arcade"),
         description: Localized("Spiele Seppong in Seppong! Jeder zerstörte Stein bringt einen Gratistreffer.", "Play Seppong inside Seppong! Each brick you break earns a free hit."),
         icon: Icon::Pixel("assets/seppong-arcade.png"),
@@ -221,6 +287,7 @@ catalog! {
         weight: 1,
     },
     Fliesentisch {
+        tier: Tier::S,
         name: Localized("Fliesentisch", "Tiled Coffee Table"),
         description: Localized("Jeder Treffer wirft ein Item ab. Der letzte zerschlägt den Tisch!", "Each hit drops an item. The last one smashes the table!"),
         icon: Icon::Pixel("assets/fliesentisch.png"),
@@ -229,6 +296,7 @@ catalog! {
         weight: 1,
     },
     LightSwitch {
+        tier: Tier::D,
         name: Localized("Lichtschalter", "Light Switch"),
         description: Localized("Links draußen, rechts drinnen. Drei Glühbirnen oder 20 s Wackelkontakt!", "Left outside, right inside. Win three bulbs or face 20 s of dodgy lights!"),
         icon: Icon::Pixel("assets/light-switch.png"),
@@ -237,6 +305,7 @@ catalog! {
         weight: 1,
     },
     CussengAldi {
+        tier: Tier::S,
         name: Localized("Cusseng Aldi", "Cusseng Aldi"),
         description: Localized("Sammle Socken, Sneaker und Pullover über mehrere Level. Cusseng Aldi kämpft bis Levelende!", "Collect socks, sneakers and a sweater across levels. Cusseng Aldi fights until level end!"),
         icon: Icon::Pixel("assets/cusseng-aldi.png"),
@@ -245,6 +314,7 @@ catalog! {
         weight: 1,
     },
     Forklift {
+        tier: Tier::D,
         name: Localized("Gabelstapler", "Forklift"),
         description: Localized("Braucht 30 Sekunden für einen einzigen Stein.", "Takes 30 seconds to move one brick."),
         icon: Icon::Image("assets/gabelstapler.png"),
