@@ -42,18 +42,26 @@ impl Panel {
     }
 }
 
-pub fn input(press: Option<Vec2>) -> Option<Answer> {
-    if is_key_pressed(KeyCode::Left) {
-        return Some(Left);
+pub fn input(c: &mut Challenge, press: Option<Vec2>) -> Option<Answer> {
+    if let Some(press) = press {
+        let view = viewport();
+        if let Some(answer) = Panel::new(view).at(arcade::camera(view).screen_to_world(press)) {
+            return Some(answer);
+        }
     }
-    if is_key_pressed(KeyCode::Right) {
-        return Some(Right);
-    }
-    if is_key_pressed(KeyCode::Space) {
-        return Some(Skip);
-    }
-    let view = viewport();
-    Panel::new(view).at(arcade::camera(view).screen_to_world(press?))
+    let choice = if is_key_pressed(KeyCode::Left) {
+        Some(Left)
+    } else if is_key_pressed(KeyCode::Right) {
+        Some(Right)
+    } else if is_key_pressed(KeyCode::Up) || is_key_pressed(KeyCode::Down) {
+        Some(Skip)
+    } else {
+        None
+    };
+    c.keyboard_answer(
+        choice,
+        is_key_pressed(KeyCode::Space) || is_key_pressed(KeyCode::Enter),
+    )
 }
 
 // Split long clubhouse remarks close to their midpoint on narrow screens.
@@ -95,7 +103,9 @@ pub fn draw(game: &Game, c: Challenge) {
     let lang = game.settings.language;
     let won = c.result == Some(ChallengeOutcome::Won);
     arcade::backdrop(won, c.elapsed);
-    let hover = panel.at(arcade::camera(view).screen_to_world(mouse_position().into()));
+    let highlighted = c
+        .selected
+        .or_else(|| panel.at(arcade::camera(view).screen_to_world(mouse_position().into())));
     let (title, color) = match c.result {
         Some(ChallengeOutcome::Lost) => (insult(c.insult, lang), CORAL),
         Some(ChallengeOutcome::Won) => (
@@ -141,7 +151,7 @@ pub fn draw(game: &Game, c: Challenge) {
         }
         if c.result.is_some() && c.correct() == side {
             draw_rectangle_lines(face.x, face.y, face.w, face.h, 9., GREEN);
-        } else if c.answer == Some(side) || (c.result.is_none() && hover == Some(side)) {
+        } else if c.answer == Some(side) || (c.result.is_none() && highlighted == Some(side)) {
             draw_rectangle_lines(
                 face.x,
                 face.y,
@@ -165,7 +175,7 @@ pub fn draw(game: &Game, c: Challenge) {
         panel.skip,
         skip_color,
         BLACK,
-        c.result.is_none() && hover == Some(Skip),
+        c.result.is_none() && highlighted == Some(Skip),
     );
     label(
         lang.pick("Auslassen", "Skip"),
@@ -182,7 +192,10 @@ pub fn draw(game: &Game, c: Challenge) {
     } else if crate::touch_layout() {
         lang.pick("Schalter oder Auslassen antippen", "Tap a switch or Skip")
     } else {
-        lang.pick("Pfeiltasten  /  Leertaste", "Arrow keys  /  Space")
+        lang.pick(
+            "Pfeiltasten  /  Leertaste oder Enter",
+            "Arrow keys  /  Space or Enter",
+        )
     };
     label(hint, 0., panel.skip.y + 60., 16, MUTED);
 }

@@ -110,6 +110,7 @@ pub struct Challenge {
     pub elapsed: f32,
     pub result: Option<ChallengeOutcome>,
     pub answer: Option<Answer>,
+    pub selected: Option<Answer>,
     pub insult: usize,
 }
 
@@ -120,6 +121,7 @@ impl Challenge {
             elapsed: 0.,
             result: None,
             answer: None,
+            selected: None,
             insult: rand::gen_range(0, INSULTS.len()),
         }
     }
@@ -129,6 +131,15 @@ impl Challenge {
     }
     pub fn correct(self) -> Answer {
         PROMPTS[self.prompt].0
+    }
+
+    pub fn keyboard_answer(&mut self, choice: Option<Answer>, confirm: bool) -> Option<Answer> {
+        if let Some(choice) = choice {
+            self.selected = Some(choice);
+        } else if confirm {
+            return self.selected;
+        }
+        None
     }
 
     pub fn advance(&mut self, answer: Option<Answer>, dt: f32) -> ChallengeOutcome {
@@ -233,6 +244,26 @@ mod tests {
         c.advance(None, LIMIT);
         assert_eq!(c.advance(Some(Skip), 3.5), Running);
         assert_eq!(c.advance(None, 0.1), Lost);
+    }
+
+    #[test]
+    fn keyboard_choice_waits_for_confirmation() {
+        let mut c = Challenge {
+            prompt: 10,
+            ..Challenge::new()
+        };
+        assert_eq!(c.keyboard_answer(None, true), None);
+        assert_eq!(c.keyboard_answer(Some(Left), false), None);
+        assert_eq!(c.selected, Some(Left));
+        let answer = c.keyboard_answer(Some(Skip), true);
+        assert_eq!(answer, None);
+        c.advance(answer, 0.1);
+        assert_eq!(c.result, None);
+        assert_eq!(c.answer, None);
+        let answer = c.keyboard_answer(None, true);
+        assert_eq!(answer, Some(Skip));
+        c.advance(answer, 0.1);
+        assert_eq!(c.result, Some(Won));
     }
 
     #[test]

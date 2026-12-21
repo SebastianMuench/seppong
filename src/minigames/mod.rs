@@ -41,7 +41,12 @@ impl Minigame {
         match self {
             Self::LightSwitch(c) => {
                 let pending = c.result.is_none();
-                let outcome = c.advance(draw::light_switch::input(press), dt);
+                let answer = if pending {
+                    draw::light_switch::input(c, press)
+                } else {
+                    None
+                };
+                let outcome = c.advance(answer, dt);
                 if pending && c.result == Some(ChallengeOutcome::Lost) {
                     game.world
                         .entities
