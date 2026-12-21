@@ -47,8 +47,22 @@ fn touch_layout() -> bool {
     cfg!(any(target_os = "android", target_os = "ios"))
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+fn use_bundled_assets() {
+    // Packaged copies can be launched from a shortcut or another directory.
+    if let Ok(executable) = std::env::current_exe()
+        && let Some(directory) = executable.parent()
+        && directory.join("assets/yachter.png").is_file()
+    {
+        std::env::set_current_dir(directory).expect("Could not open the bundled assets directory");
+    }
+}
+
 #[macroquad::main("Seppong")]
 async fn main() {
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    use_bundled_assets();
+
     // Avoid replaying the same item drops and hidden roles on every launch.
     macroquad::rand::srand((macroquad::miniquad::date::now() * 1_000_000.) as u64);
     let mut game = Game::new(GameTextures::load().await);

@@ -10,6 +10,12 @@ code as I learn more about it.
 As I didn't want this to be too plain I've build-in some
 references of my friend group.
 
+## Desktop releases
+
+Download a desktop package from [GitHub Releases](../../releases) and follow the [launch instructions](docs/play-desktop.md).
+
+To make a release, open **Actions → Desktop release → Run workflow**, select `master`, and enter a new tag such as `v0.2.0`. Choose `draft` to review the release before publishing, `publish` to make it public after the checks pass, or `artifacts` to download test builds from the workflow run. The workflow packages Linux x64, Windows x64, and both Intel and Apple Silicon macOS. Each archive contains the executable and its assets.
+
 ## Future Plans
 
 - [ ] Aufguss minigame — Build heat with successful paddle returns. In a timed
