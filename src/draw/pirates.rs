@@ -173,7 +173,7 @@ pub fn draw(game: &Game, c: Challenge) {
         if mobile { 25 } else { 34 },
         ARCADE_GOLD,
     );
-    for i in 0..2 {
+    for (i, crew) in art.crew.iter().enumerate() {
         let rect = portrait(i);
         let x = rect.center().x;
         let chosen = c.selected == i;
@@ -184,7 +184,7 @@ pub fn draw(game: &Game, c: Challenge) {
         };
         button_face(rect, edge, INK, false);
         draw_rectangle(rect.x + 4., rect.y + 4., rect.w - 8., rect.h - 43., INK);
-        sprite(&art.crew[i], vec2(x, rect.center().y - 17.), rect.w - 10.);
+        sprite(crew, vec2(x, rect.center().y - 17.), rect.w - 10.);
         let name = if reveal {
             if i == c.mutineer {
                 lang.pick("Meuterer", "Mutineer")

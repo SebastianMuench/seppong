@@ -65,7 +65,7 @@ pub fn tracker(a: CussengAldi, hud: Vec2, step: Vec2) {
     let h = step.length() * 0.88;
     let size = Vec2::splat(h);
     if !a.complete() {
-        for i in 0..3 {
+        for (i, &owned) in a.owned.iter().enumerate() {
             let p = hud + step * (i as f32 - 1.);
             draw_rectangle(
                 p.x - h * 0.5,
@@ -74,7 +74,7 @@ pub fn tracker(a: CussengAldi, hud: Vec2, step: Vec2) {
                 h,
                 Color::new(0.65, 0.73, 0.85, 0.6),
             );
-            sprite(i, p, size, if a.owned[i] { WHITE } else { BLACK }, 0.);
+            sprite(i, p, size, if owned { WHITE } else { BLACK }, 0.);
         }
         return;
     }
