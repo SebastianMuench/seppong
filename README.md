@@ -107,16 +107,6 @@ On Linux, building with audio requires the ALSA development files.
 The soundtrack and event mapping live in `src/audio.rs`. Put game-ready
 Ogg files in `assets/audio/`. Both the desktop and website builds use them.
 
-## Item Overview
-
-Tap or click a card to toggle its power-up. With a keyboard, use the arrows
-to select a card and Space or Enter to toggle it. The gallery holds nine
-cards per page on desktop and six on touch layouts. Use the on-screen arrows, Page Up or Page Down to switch
-pages. Moving up or down across a page boundary also changes pages. Choices last until you
-close or reload the game. Only enabled items drop, including during Grill.
-Turning every item off stops drops. Leaving one on gives it every drop
-at the usual item frequency.
-
 ## Where to add gameplay
 
 - `src/game.rs` handles frame timing, screen transitions and drawing. Load
@@ -155,7 +145,7 @@ and leave the buffer intact.
    effect separately, both in German and English. Use `centered: true` for a centered drop.
    Weight 1 is standard. Relative weights only affect which enabled item drops
    after a brick passes the frequency check.
-2. Handle the new variant in `ActiveEffects::activate` in
+2. Handle the new variant in `ActiveEffects::apply_pickup` in
    `src/power_ups/manager.rs`. Keep complex behavior in its own module.
    Use the level clock or gameplay delta for timed effects so pauses and
    minigames preserve their duration.
