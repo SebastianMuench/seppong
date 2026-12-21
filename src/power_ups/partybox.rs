@@ -17,12 +17,21 @@ pub const SLOW_FACTOR: f32 = 0.55;
 #[derive(Clone, Default)]
 pub struct PartyBox {
     pub elapsed: f32,
+    extra: usize,
 }
 
 impl PartyBox {
+    pub fn restart(&mut self, forged: bool) {
+        let remaining = self
+            .extra
+            .saturating_sub((self.elapsed / INTERVAL) as usize);
+        self.extra = if forged { 4 } else { remaining };
+        self.elapsed = 0.;
+    }
+
     // The pickup event launches wave zero.
     pub fn next_wave(&self, step: f32) -> Option<usize> {
-        (1..PULSES).find(|&i| {
+        (1..PULSES + self.extra).find(|&i| {
             let at = i as f32 * INTERVAL;
             self.elapsed < at && self.elapsed + step >= at
         })
@@ -30,7 +39,7 @@ impl PartyBox {
 
     // Use the same origin and radius for drawing and hit detection.
     pub fn waves(&self) -> impl Iterator<Item = (Vec2, f32)> {
-        (0..PULSES).filter_map(|i| {
+        (0..PULSES + self.extra).filter_map(|i| {
             let age = self.elapsed - i as f32 * INTERVAL;
             (0.0..TRAVEL)
                 .contains(&age)
@@ -57,7 +66,7 @@ impl BallModifier for PartyBox {
     }
 
     fn finished(&self) -> bool {
-        self.elapsed >= (PULSES - 1) as f32 * INTERVAL + TRAVEL
+        self.elapsed >= (PULSES + self.extra - 1) as f32 * INTERVAL + TRAVEL
     }
 }
 
@@ -78,7 +87,10 @@ mod tests {
 
     #[test]
     fn only_crossed_free_balls_slow_even_when_a_frame_skips_the_ring() {
-        let mut effect = PartyBox { elapsed: 0.3 };
+        let mut effect = PartyBox {
+            extra: 0,
+            elapsed: 0.3,
+        };
         let mut balls = [
             ball_at(120.),
             ball_at(140.),
@@ -99,7 +111,11 @@ mod tests {
     fn a_fast_ball_can_cross_a_wave_from_behind() {
         let mut balls = [ball_at(190.)];
         balls[0].prev_x = 135.;
-        PartyBox { elapsed: 0.5 }.advance(0.01, &mut balls);
+        PartyBox {
+            extra: 0,
+            elapsed: 0.5,
+        }
+        .advance(0.01, &mut balls);
         assert_eq!(balls[0].slow_remaining, SLOW_TIME);
     }
 

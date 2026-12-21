@@ -5,6 +5,7 @@ use macroquad::prelude::*;
 enum Icon {
     Image(&'static str),
     Pixel(&'static str),
+    Forge,
     PirateBox,
 }
 
@@ -127,7 +128,7 @@ catalog! {
         tier: Tier::C,
         table_eligible: true,
         name: Localized("HOLY Energy", "HOLY Energy"),
-        description: Localized("Bringt einen weiteren Ball ins Spiel.", "Adds another ball to the board."),
+        description: Localized("Ein Extraball, geschmiedet zwei.", "Adds one ball, or two when forged."),
         icon: Icon::Image("assets/holy-energy.png"),
         size: (40., 35.),
         centered: false,
@@ -137,7 +138,7 @@ catalog! {
         tier: Tier::C,
         table_eligible: true,
         name: Localized("Monster Energy", "Monster Energy"),
-        description: Localized("Verbreitert kurz deinen Schläger.", "Temporarily widens your paddle."),
+        description: Localized("Breiter Schläger für 30 s, geschmiedet 45 s.", "Wider paddle for 30 s, forged 45 s."),
         icon: Icon::Image("assets/monster.png"),
         size: (50., 60.),
         centered: false,
@@ -156,7 +157,7 @@ catalog! {
         tier: Tier::S,
         table_eligible: true,
         name: Localized("Fireball", "Fireball"),
-        description: Localized("Alle Bälle brennen und durchschlagen Steine.", "Sets all balls on fire so they burn through bricks."),
+        description: Localized("Bälle durchbrennen Steine für 5 s, geschmiedet 7,5 s.", "Balls burn through bricks for 5 s, forged 7.5 s."),
         icon: Icon::Image("assets/fireball-power-up.png"),
         size: (50., 60.),
         centered: false,
@@ -165,7 +166,7 @@ catalog! {
     BeerFountain {
         tier: Tier::A,
         name: Localized("Biertrichter", "Beer Funnel"),
-        description: Localized("Stellt die Flasche auf und schießt Bälle nach oben.", "Turns the bottle upright and blasts balls upward."),
+        description: Localized("Flasche schießt Bälle nach oben für 20 s, geschmiedet 30 s.", "Upright bottle blasts balls upward for 20 s, forged 30 s."),
         icon: Icon::Image("assets/beer-funnel-power-up.png"),
         size: (40., 40.),
         centered: true,
@@ -175,7 +176,7 @@ catalog! {
         tier: Tier::D,
         table_eligible: true,
         name: Localized("Camel Balls", "Camel Balls"),
-        description: Localized("Bälle kleben fest. Finger heben oder Leertaste drücken.", "Balls stick to the paddle. Lift or press Space."),
+        description: Localized("Bälle kleben für 30 s, geschmiedet 45 s. Finger heben oder Leertaste drücken.", "Balls stick for 30 s, forged 45 s. Lift or press Space."),
         icon: Icon::Image("assets/camel-balls-power-up.png"),
         size: (50., 60.),
         centered: false,
@@ -184,7 +185,7 @@ catalog! {
     Grill {
         tier: Tier::A,
         name: Localized("Grill", "Grill"),
-        description: Localized("Verwandelt die Steine in glühende Kohlen.", "Turns the bricks into hot coals."),
+        description: Localized("Steine glühen für 20 s, geschmiedet 30 s.", "Turns bricks into hot coals for 20 s, forged 30 s."),
         icon: Icon::Image("assets/grill-power-up.png"),
         size: (40., 40.),
         centered: true,
@@ -203,7 +204,7 @@ catalog! {
         tier: Tier::C,
         table_eligible: true,
         name: Localized("JBL PartyBox 300", "JBL PartyBox 300"),
-        description: Localized("Acht Basswellen bremsen getroffene Bälle kurz ab.", "Eight bass waves briefly slow balls on contact."),
+        description: Localized("8 Basswellen bremsen Bälle, geschmiedet 12.", "8 bass waves slow balls, forged 12."),
         icon: Icon::Image("assets/partybox-300.png"),
         size: (28., 56.),
         centered: true,
@@ -212,7 +213,7 @@ catalog! {
     Pool {
         tier: Tier::A,
         name: Localized("Pool", "Pool"),
-        description: Localized("Das Wasser lässt Bälle acht Sekunden lang abprallen.", "Rising water bounces balls back for eight seconds."),
+        description: Localized("Wasser lässt Bälle 8 s abprallen, geschmiedet 12 s.", "Water bounces balls back for 8 s, forged 12 s."),
         icon: Icon::Image("assets/pool-power-up.png"),
         size: (54., 24.),
         centered: true,
@@ -230,7 +231,7 @@ catalog! {
     Kenner {
         tier: Tier::D,
         name: Localized("KENNER!", "KENNER!"),
-        description: Localized("Steuert den Schläger und sammelt Items ein.", "Steers your paddle and catches items."),
+        description: Localized("Steuert den Schläger und fängt Items für 6 s, geschmiedet 9 s.", "Steers and catches items for 6 s, forged 9 s."),
         icon: Icon::Pixel("assets/kenner-power-up.png"),
         size: (40., 40.),
         centered: true,
@@ -240,7 +241,7 @@ catalog! {
         tier: Tier::A,
         table_eligible: true,
         name: Localized("Lavalampe", "Lava Lamp"),
-        description: Localized("Lava steigt vom Schläger auf und beschädigt Steine.", "Lava rises from your paddle and damages bricks."),
+        description: Localized("Lava steigt 10 s auf und trifft Steine, geschmiedet 15 s.", "Rising lava hits bricks for 10 s, forged 15 s."),
         icon: Icon::Pixel("assets/lava-lamp-power-up.png"),
         size: (24., 64.),
         centered: true,
@@ -267,7 +268,7 @@ catalog! {
     Sauna {
         tier: Tier::A,
         name: Localized("Schwitzfässle", "Schwitzfässle"),
-        description: Localized("Die Steine schwitzen 15 Sekunden. Fang 3 Tropfen für einen Extraball!", "Bricks sweat for 15 seconds. Catch 3 drops for an extra ball!"),
+        description: Localized("Steine schwitzen 15 s, geschmiedet 22,5 s. 3 Tropfen geben einen Extraball!", "Bricks sweat for 15 s, forged 22.5 s. Catch 3 drops for an extra ball!"),
         icon: Icon::Pixel("assets/schwitzfaessle.png"),
         size: (54., 42.),
         centered: true,
@@ -277,7 +278,7 @@ catalog! {
         tier: Tier::B,
         table_eligible: true,
         name: Localized("Rosa Donut", "Pink Donut"),
-        description: Localized("Spider-Schwein zieht 12 Sekunden lang mit seinen Netzen Steine zur Decke.", "Spider-Pig webs random bricks and pulls them to the ceiling for 12 seconds."),
+        description: Localized("Spider-Schwein zieht Steine 12 s zur Decke, geschmiedet 18 s.", "Spider-Pig pulls bricks up for 12 s, forged 18 s."),
         icon: Icon::Image("assets/pink-donut.png"),
         size: (36., 35.),
         centered: true,
@@ -287,7 +288,7 @@ catalog! {
         tier: Tier::B,
         table_eligible: true,
         name: Localized("Espresso Martini", "Espresso Martini"),
-        description: Localized("Schenkt dir ein zusätzliches Leben.", "Grants you an extra life."),
+        description: Localized("Ein Extraleben, geschmiedet zwei.", "One extra life, or two when forged."),
         icon: Icon::Pixel("assets/espresso-martini.png"),
         size: (40., 48.),
         centered: true,
@@ -314,7 +315,7 @@ catalog! {
     Fliesentisch {
         tier: Tier::S,
         name: Localized("Fliesentisch", "Tiled Coffee Table"),
-        description: Localized("Jeder Treffer wirft ein Item ab. Der letzte zerschlägt den Tisch!", "Each hit drops an item. The last one smashes the table!"),
+        description: Localized("20 s, geschmiedet 30 s. Jeder Treffer gibt ein normales Item, der letzte zerbricht den Tisch.", "20 s, forged 30 s. Each hit drops a normal item. The last smashes the table!"),
         icon: Icon::Pixel("assets/fliesentisch.png"),
         size: (52., 26.),
         centered: true,
@@ -337,6 +338,15 @@ catalog! {
         size: (44., 44.),
         centered: true,
         weight: 1,
+    },
+    Forge {
+        tier: Tier::S,
+        name: Localized("Die Schmiede", "The Forge"),
+        description: Localized("Verbessert 5 passende Items aus Steinen. Ladungen sammeln sich über Level hinweg.", "Upgrades the next 5 eligible brick drops. Charges stack and carry over between levels."),
+        icon: Icon::Forge,
+        size: (48., 44.),
+        centered: true,
+        weight: 8,
     },
     Forklift {
         tier: Tier::D,
@@ -417,6 +427,10 @@ impl PickupTextures {
         for item in POWER_UP_CATALOG {
             let loaded;
             let image = match item.icon {
+                Icon::Forge => {
+                    loaded = crate::draw::forge::icon();
+                    &loaded
+                }
                 Icon::PirateBox => &pirate_box,
                 Icon::Image(path) | Icon::Pixel(path) => {
                     loaded = load_image(path).await.unwrap();

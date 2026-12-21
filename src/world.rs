@@ -293,6 +293,9 @@ impl World {
         let entities = &mut self.entities;
         let fountain = self.active.beer_fountain_end_time > 0.;
         update_player_position(&mut entities.player, entities.grid, board_aspect);
+        for drop in &mut entities.falling_power_ups {
+            drop.age += STEP;
+        }
         update_falling_power_ups_position(&mut entities.falling_power_ups);
         entities.player.clamp_side_boundary_inside_world(fountain);
         update_held_ball_positions(&mut entities.balls, entities.player.active_hitbox(fountain));
@@ -408,6 +411,8 @@ mod light_switch_tests {
             PowerUp::Door,
         ] {
             world.entities.falling_power_ups.push(FallingPowerUp {
+                forged: false,
+                age: 0.,
                 piece: None,
                 x: p.x + p.width / 2.,
                 y: p.y - 5.,
@@ -615,6 +620,57 @@ mod tests {
     }
 
     #[test]
+    fn kraken_forges_in_order_after_hero_selection_and_misses_do_not_refund() {
+        use crate::entities::PowerUp;
+        let settings = GameSettings {
+            enabled_items: vec![PowerUp::EspressoMartini],
+            ..Default::default()
+        };
+        let mut world = World::new(0, Grid::Standard, &settings);
+        world.entities.heroes.gold = 1;
+        world.entities.heroes.forge.charges = 2;
+        for (i, kind) in [
+            PowerUp::Door,
+            PowerUp::Forge,
+            PowerUp::ExtraBall,
+            PowerUp::Pool,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let brick = &mut world.entities.blocks[0][i];
+            brick.hits_left = 2;
+            brick.power_up = Some(kind);
+        }
+        world.apply_reward(Reward::Kraken { row: 0, columns: 4 });
+        let e = &mut world.entities;
+        assert_eq!(e.heroes.forge.charges, 0);
+        assert_eq!(e.falling_power_ups[0].power_up, PowerUp::EspressoMartini);
+        assert_eq!(
+            e.falling_power_ups
+                .iter()
+                .map(|p| p.forged)
+                .collect::<Vec<_>>(),
+            [true, false, true, false]
+        );
+        let hitbox = e.player.active_hitbox(false);
+        for drop in &mut e.falling_power_ups {
+            drop.x = hitbox.x;
+            drop.y = if drop.power_up == PowerUp::ExtraBall {
+                crate::WORLD_H + 1.
+            } else {
+                hitbox.y
+            };
+        }
+        let balls = e.balls.len();
+        world.active.collect(e, &settings, 0.);
+        assert_eq!(e.extra_lives, 2);
+        assert_eq!(e.balls.len(), balls);
+        assert_eq!(e.heroes.forge.charges, 5);
+        assert!(e.falling_power_ups.is_empty());
+    }
+
+    #[test]
     fn kraken_break_precedes_completion_and_final_celebration() {
         use crate::minigames::pirates::{Challenge, Input};
         let settings = GameSettings::default();
@@ -710,6 +766,8 @@ mod tests {
         let width = e.player.width;
         for piece in [Some(1), None, Some(0), Some(2)] {
             e.falling_power_ups.push(FallingPowerUp {
+                forged: false,
+                age: 0.,
                 piece,
                 x: e.player.x,
                 y: e.player.y,
@@ -751,6 +809,8 @@ mod tests {
                 }
             }
             e.falling_power_ups.push(FallingPowerUp {
+                forged: false,
+                age: 0.,
                 piece: None,
                 x: e.player.x,
                 y: e.player.y,

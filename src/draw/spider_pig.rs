@@ -1,7 +1,7 @@
 use crate::{
     WORLD_H, WORLD_W,
     game::Game,
-    power_ups::spider_pig::{DURATION, FALL, SpiderPig, Web},
+    power_ups::spider_pig::{FALL, SpiderPig, Web},
 };
 use macroquad::prelude::*;
 
@@ -10,8 +10,8 @@ pub fn draw(game: &Game, pig: &SpiderPig, aspect: f32) {
     let width = 64. / aspect.sqrt();
     let height = width * aspect * sprite.height() / sprite.width();
     let entry = (pig.age / 0.65).min(1.);
-    let fall = (pig.age - DURATION).max(0.) / FALL;
-    let travel = 0.5 + (pig.age.min(DURATION) - 0.65).max(0.) / 3.;
+    let fall = (pig.age - pig.duration()).max(0.) / FALL;
+    let travel = 0.5 + (pig.age.min(pig.duration()) - 0.65).max(0.) / 3.;
     let right = travel % 2. < 1.;
     let x = width / 2. + (WORLD_W - width) * (1. - (travel % 2. - 1.).abs());
     let y = height * (entry - 1.)

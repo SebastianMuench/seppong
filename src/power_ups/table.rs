@@ -8,13 +8,14 @@ use macroquad::prelude::*;
 
 const SLOTS: usize = 5;
 const SLIDE: f32 = 0.4;
-const DURATION: f32 = 20.;
+pub(super) const DURATION: f32 = 20.;
 pub const SHATTER: f32 = 0.42;
 
 #[derive(Clone)]
 pub struct Table {
     pub slots: [Option<PowerUp>; SLOTS],
     pub age: f32,
+    pub(super) duration: f32,
     pub shake: f32,
     pub broken: Option<f32>,
     pub cracks: usize,
@@ -40,6 +41,7 @@ impl Table {
         Some(Self {
             slots,
             age: 0.,
+            duration: DURATION,
             shake: 0.,
             broken: None,
             cracks: 0,
@@ -48,7 +50,7 @@ impl Table {
 
     pub fn bounds(&self) -> Rect {
         let width = WORLD_W * 0.44;
-        let slide = (self.age.min(DURATION - self.age) / SLIDE).clamp(0., 1.);
+        let slide = (self.age.min(self.duration - self.age) / SLIDE).clamp(0., 1.);
         let x = (WORLD_W - width) / 2. - (WORLD_W + width) / 2. * (1. - slide).powi(2);
         Rect::new(x, WORLD_H * 0.63, width, WORLD_H * 0.09)
     }
@@ -66,8 +68,8 @@ impl Table {
         self.age += dt;
         self.shake = (self.shake - dt).max(0.);
         // Keep the sliding animation from sweeping balls out of the arena.
-        if self.age < SLIDE || self.age >= DURATION - SLIDE {
-            return self.age >= DURATION;
+        if self.age < SLIDE || self.age >= self.duration - SLIDE {
+            return self.age >= self.duration;
         }
         for ball in &mut entities.balls {
             if !bounce(ball, self.bounds()) {
@@ -89,6 +91,8 @@ impl Table {
             entities.events.push(GameEvent::ToastClink);
             let (width, height) = power_up.info().size;
             entities.falling_power_ups.push(FallingPowerUp {
+                forged: false,
+                age: 0.,
                 piece: None,
                 x: self.slot_x(index) - width / 2.,
                 y: self.bounds().y,
@@ -164,7 +168,9 @@ mod tests {
     #[test]
     fn hits_release_nearest_item_once_and_final_hit_shatters() {
         let mut entities = GameEntities::new(0, 0, &[]);
+        entities.heroes.forge.collect();
         let mut table = Table::new(&[StickyPaddle, PinkDonut]).unwrap();
+        table.duration = 30.;
         table.advance(&mut entities, SLIDE);
         let mut ball = Ball::new();
         ball.x = table.slot_x(1);
@@ -180,6 +186,8 @@ mod tests {
         entities.balls = vec![ball, ball];
         table.advance(&mut entities, 0.01);
         assert_eq!(entities.falling_power_ups.len(), 2);
+        assert!(entities.falling_power_ups.iter().all(|drop| !drop.forged));
+        assert_eq!(entities.heroes.forge.charges, 5);
         assert!(table.advance(&mut entities, SHATTER));
     }
 

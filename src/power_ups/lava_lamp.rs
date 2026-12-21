@@ -8,7 +8,7 @@ pub const SPEED: f32 = 96.;
 #[derive(Clone, Default)]
 pub struct LavaLamp {
     pub blobs: Vec<Blob>,
-    remaining: f64,
+    pub(super) remaining: f64,
     next_spawn: f64,
 }
 
@@ -29,7 +29,7 @@ impl LavaLamp {
             self.spawn(paddle);
             self.next_spawn = 1.;
         }
-        self.remaining = 10.;
+        self.remaining = self.remaining.max(10.);
     }
 
     fn spawn(&mut self, paddle: Rect) {

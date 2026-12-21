@@ -7,6 +7,7 @@ pub const RADIUS: f32 = 8.;
 #[derive(Clone, Default)]
 pub struct Sauna {
     pub remaining: f64,
+    pub duration: f64,
     pub drops: Vec<Vec2>,
     pub caught: u8,
     pub splash: f32,
@@ -23,6 +24,7 @@ impl Sauna {
         if !self.active() {
             self.until_drop = 0.5;
         }
+        self.duration = DURATION;
         self.remaining = DURATION;
     }
 

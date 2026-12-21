@@ -61,9 +61,11 @@ impl Game {
                 Grid::Standard
             };
         let mut aldi = crate::aldi::CussengAldi::default();
+        let mut forge = Default::default();
         let extra_lives = if matches!(self.state, GameState::LevelCleared)
             && level == self.world.entities.level + 1
         {
+            forge = self.world.entities.heroes.forge;
             aldi = self.world.entities.heroes.aldi.next_level();
             self.world.entities.extra_lives
         } else {
@@ -71,6 +73,7 @@ impl Game {
         };
         self.world = World::new(level, grid, &self.settings);
         self.world.entities.extra_lives = extra_lives;
+        self.world.entities.heroes.forge = forge;
         self.world.entities.heroes.aldi = aldi;
         if aldi.owned[crate::aldi::SWEATER] {
             self.world.entities.player.add_sweater();

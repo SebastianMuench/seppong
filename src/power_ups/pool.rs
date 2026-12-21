@@ -9,13 +9,20 @@ const DEPTH: f32 = WORLD_H * 0.24;
 #[derive(Clone, Default)]
 pub struct Pool {
     pub elapsed: f32,
+    extra: f32,
     pub splashes: Vec<(f32, f32)>,
 }
 
 impl Pool {
+    pub fn refresh_for(&mut self, scale: f32) {
+        let remaining = DURATION + self.extra - self.elapsed;
+        self.refresh();
+        self.extra = (DURATION * scale).max(remaining + self.elapsed) - DURATION;
+    }
+
     fn fill(&self) -> f32 {
         (self.elapsed / RISE)
-            .min((DURATION - self.elapsed) / DRAIN)
+            .min((DURATION + self.extra - self.elapsed) / DRAIN)
             .clamp(0., 1.)
     }
 
@@ -31,7 +38,7 @@ impl BallModifier for Pool {
     }
 
     fn finished(&self) -> bool {
-        self.elapsed >= DURATION
+        self.elapsed >= DURATION + self.extra
     }
 
     fn advance(&mut self, dt: f32, balls: &mut [Ball]) {

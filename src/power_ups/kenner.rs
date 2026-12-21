@@ -6,12 +6,17 @@ use crate::{
 #[derive(Clone, Default)]
 pub struct Kenner {
     pub elapsed: f32,
+    pub extra: f32,
 }
 
 impl Kenner {
+    pub fn duration(&self) -> f32 {
+        6. + self.extra
+    }
+
     pub fn advance(&mut self, dt: f32) -> bool {
         self.elapsed += dt;
-        self.elapsed >= 6.
+        self.elapsed >= self.duration()
     }
 }
 

@@ -358,6 +358,8 @@ pub use crate::power_ups::PowerUp;
 
 #[derive(Clone, Copy)]
 pub struct FallingPowerUp {
+    pub forged: bool,
+    pub age: f32,
     pub piece: Option<usize>,
     pub x: f32,
     pub y: f32,

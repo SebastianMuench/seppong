@@ -1,7 +1,7 @@
 use super::arcade::{INK, label, pixel_title};
 use crate::{
     entities::BlockCoordinates,
-    power_ups::sauna::{DURATION, RADIUS, Sauna},
+    power_ups::sauna::{RADIUS, Sauna},
     settings::Language,
 };
 use macroquad::prelude::*;
@@ -91,7 +91,7 @@ pub fn bucket(state: &Sauna, x: f32, y: f32) {
 }
 
 pub fn announcement(state: &Sauna, lang: Language) {
-    if state.remaining <= DURATION - 2.5 {
+    if !state.active() || state.remaining <= state.duration - 2.5 {
         return;
     }
     super::ui::set_ui_camera();

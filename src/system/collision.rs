@@ -230,10 +230,15 @@ fn hit_ball_block(
             hits_before,
             piercing: fire,
         });
-        let item = heroes.drop_for(block.power_up.take());
-        spawn_falling_power_up(drops, rect, item);
-        if item == Some(PowerUp::CussengAldi) {
-            heroes.aldi.resolve(drops);
+        if let Some(item) = heroes.drop_for(block.power_up.take()) {
+            let forged = heroes.forge.spend(item);
+            spawn_falling_power_up(drops, rect, item, forged);
+            if forged {
+                events.push(GameEvent::Forged);
+            }
+            if item == PowerUp::CussengAldi {
+                heroes.aldi.resolve(drops);
+            }
         }
     } else {
         events.push(GameEvent::BrickDamaged { rect, hits_before });
@@ -243,12 +248,9 @@ fn hit_ball_block(
 fn spawn_falling_power_up(
     falling_power_ups: &mut Vec<FallingPowerUp>,
     block_rect: BlockCoordinates,
-    power_up: Option<PowerUp>,
+    power_up: PowerUp,
+    forged: bool,
 ) {
-    let Some(power_up) = power_up else {
-        return;
-    };
-
     let center_x = block_rect.x + block_rect.width / 2.0;
     let center_y = block_rect.y + block_rect.height / 2.0;
     let velocity_y = WORLD_H * 0.002;
@@ -261,6 +263,8 @@ fn spawn_falling_power_up(
         (center_x, center_y)
     };
     falling_power_ups.push(FallingPowerUp {
+        forged,
+        age: 0.,
         piece: None,
         x,
         y,

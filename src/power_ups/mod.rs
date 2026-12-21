@@ -1,5 +1,6 @@
 mod catalog;
 mod fire_ball;
+pub mod forge;
 pub mod forklift;
 pub mod heroes;
 pub mod kenner;

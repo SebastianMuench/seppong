@@ -37,7 +37,9 @@ pub enum GameEvent {
         hits_before: u8,
         piercing: bool,
     },
+    Forged,
     PowerUpCollected {
+        forged: bool,
         power_up: PowerUp,
         position: Vec2,
     },

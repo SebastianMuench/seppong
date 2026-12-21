@@ -89,7 +89,7 @@ fn effect(event: GameEvent) -> Option<Clip> {
             }
         }
         Breaker => Clip::Breaker,
-        ToastClink => Clip::Bell,
+        Forged | ToastClink => Clip::Bell,
         WebShot => Clip::Shot,
         WebAttached => Clip::Stick,
         DoorPunch { landed: true } => Clip::Punch,

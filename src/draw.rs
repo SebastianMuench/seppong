@@ -7,6 +7,7 @@ mod main_menu;
 pub mod particles;
 pub use main_menu::{draw_menu, menu_at};
 mod beamer;
+pub(crate) mod forge;
 mod forklift;
 mod fountain;
 mod gameplay;

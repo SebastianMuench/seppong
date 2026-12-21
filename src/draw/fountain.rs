@@ -1,11 +1,11 @@
-use crate::{entities::BEER_FOUNTAIN_DURATION_SECONDS, game::Game};
+use crate::game::Game;
 use macroquad::prelude::*;
 
 pub fn draw_beer_fountain(game: &Game, tint: Color) {
     let jet = game.world.entities.player.beer_fountain_rect();
     let bottle = game.world.entities.player.upright_beer_bottle_rect();
     let remaining = game.world.active.beer_fountain_end_time - game.world.timers.now;
-    let t = (BEER_FOUNTAIN_DURATION_SECONDS - remaining).max(0.) as f32;
+    let t = (game.world.active.beer_fountain_duration - remaining).max(0.) as f32;
     let x = jet.x + jet.width / 2.;
     // Crop the cap at the neck of each sprite, keeping the base in place.
     let texture = &game.textures.upright_beer_bottle;

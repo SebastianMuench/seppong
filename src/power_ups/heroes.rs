@@ -102,6 +102,7 @@ pub fn targets(e: &GameEntities) -> impl Iterator<Item = usize> + '_ {
 
 #[derive(Clone, Default)]
 pub struct HeroEffects {
+    pub forge: super::forge::Forge,
     pub aldi: crate::aldi::CussengAldi,
     pub magnet: f32,
     pub auto: f32,
@@ -185,6 +186,8 @@ mod tests {
         e.balls.push(Ball::new());
         e.balls[0].hold_on_paddle(e.player.hitbox());
         e.falling_power_ups.push(FallingPowerUp {
+            forged: false,
+            age: 0.,
             piece: None,
             x: 0.,
             y: 100.,

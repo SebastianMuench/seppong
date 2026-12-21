@@ -10,6 +10,7 @@ const PULL: f32 = 0.45;
 #[derive(Clone, Default)]
 pub struct SpiderPig {
     pub age: f32,
+    pub(super) extra: f32,
     target: Option<(usize, usize)>,
 }
 
@@ -19,13 +20,17 @@ pub enum Web {
 }
 
 impl SpiderPig {
+    pub fn duration(&self) -> f32 {
+        DURATION + self.extra
+    }
+
     // Each cycle fires once, even if another effect takes the target mid-flight.
     pub fn advance(&mut self, entities: &mut GameEntities, dt: f32) -> bool {
         let previous = self.age;
         self.age += dt;
-        if self.age >= DURATION {
+        if self.age >= self.duration() {
             self.target = None;
-            return self.age >= DURATION + FALL;
+            return self.age >= self.duration() + FALL;
         }
         let phase = self.phase();
         if phase < 0. {

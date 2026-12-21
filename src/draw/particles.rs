@@ -105,6 +105,7 @@ impl Effects {
             GameEvent::WallHit(wall) => self.wall(wall),
             GameEvent::PaddleHit(pos) => self.paddle(pos),
             GameEvent::LavaSplash(pos) => self.lava_splash(pos),
+            GameEvent::Forged => {}
             GameEvent::PowerUpCollected { position, .. } => self.pickup(position),
             GameEvent::BrickDamaged { rect, hits_before } => {
                 self.hit(rect, hits_before, false, false)

@@ -87,8 +87,10 @@ pub fn hud(
         }
         if wide {
             super::sauna::bucket(sauna, 44., 74. + 26. * i as f32);
+            super::forge::counter(h.forge.charges, 15., 108. + 26. * i as f32);
         } else {
             super::sauna::bucket(sauna, 174., 18.);
+            super::forge::counter(h.forge.charges, 198., 18.);
         }
         return;
     }
@@ -119,6 +121,11 @@ pub fn hud(
         }
     }
     super::sauna::bucket(sauna, x + 18., y + 10.);
+    if beside {
+        super::forge::counter(h.forge.charges, x, y + 42.);
+    } else {
+        super::forge::counter(h.forge.charges, x + 36., y + 10.);
+    }
     let y = 5.;
     draw_rectangle(5., y, 132., 20., INK);
     draw_rectangle(6., y + 1., 60., 18., ARCADE_GOLD);

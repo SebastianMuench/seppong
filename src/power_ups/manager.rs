@@ -19,6 +19,7 @@ pub struct ActiveEffects {
     pub rainbow_mode_end_time: f64,
     pub door_boost_end_time: f64,
     pub beer_fountain_end_time: f64,
+    pub beer_fountain_duration: f64,
     pub grill_end_time: f64,
     pub kenner: Option<crate::power_ups::kenner::Kenner>,
     pub toast: Option<Toast>,
@@ -68,6 +69,7 @@ impl ActiveEffects {
                 }
                 entities.events.push(GameEvent::PowerUpCollected {
                     power_up: power_up.power_up,
+                    forged: power_up.forged,
                     position: vec2(power_up.x + power_up.width / 2., paddle_hitbox.y),
                 });
                 false
@@ -79,7 +81,10 @@ impl ActiveEffects {
         let mut session = None;
         // Snapshot the range so activation can append events without replaying them.
         for index in first_pickup..entities.events.len() {
-            let GameEvent::PowerUpCollected { power_up, .. } = entities.events[index] else {
+            let GameEvent::PowerUpCollected {
+                power_up, forged, ..
+            } = entities.events[index]
+            else {
                 continue;
             };
             // Apply ordinary pickups even when several boxes land in the same frame.
@@ -91,12 +96,13 @@ impl ActiveEffects {
                     entities.player.add_sweater();
                 }
             }
-            let request = self.activate(entities, settings, now, power_up);
+            let request = self.apply_pickup(entities, settings, now, power_up, forged);
             session = session.or(request);
         }
         session
     }
 
+    #[cfg(test)]
     fn activate(
         &mut self,
         entities: &mut GameEntities,
@@ -104,7 +110,31 @@ impl ActiveEffects {
         now: f64,
         power_up: PowerUp,
     ) -> Option<Minigame> {
+        self.apply_pickup(entities, settings, now, power_up, false)
+    }
+
+    fn apply_pickup(
+        &mut self,
+        entities: &mut GameEntities,
+        settings: &GameSettings,
+        now: f64,
+        power_up: PowerUp,
+        forged: bool,
+    ) -> Option<Minigame> {
+        use super::forge::{Upgrade, upgrade};
+        let bonus = forged.then(|| upgrade(power_up)).flatten();
+        let count = if matches!(bonus, Some(Upgrade::Double)) {
+            2
+        } else {
+            1
+        };
+        let scale = if matches!(bonus, Some(Upgrade::Longer)) {
+            1.5
+        } else {
+            1.
+        };
         match power_up {
+            PowerUp::Forge => entities.heroes.forge.collect(),
             PowerUp::LightSwitch => {
                 return Some(Minigame::LightSwitch(
                     crate::minigames::light_switch::Challenge::new(),
@@ -118,40 +148,69 @@ impl ActiveEffects {
             }
             PowerUp::VerraeterAnBord => return Some(Minigame::pirates()),
             PowerUp::CussengAldi => {} // Piece resolved by collect.
-            PowerUp::ExtraBall => entities.balls.push(Ball::new()),
+            PowerUp::ExtraBall => entities.balls.extend((0..count).map(|_| Ball::new())),
             PowerUp::EspressoMartini => {
-                entities.extra_lives = entities.extra_lives.saturating_add(1);
+                entities.extra_lives = entities.extra_lives.saturating_add(count);
             }
             PowerUp::PaddleExpand => {
                 entities.player.paddle_effects.push(PaddleEffect::Expanded {
-                    expires_at: now + 30.0,
+                    expires_at: now + 30.0 * scale,
                 });
             }
             PowerUp::RainbowMode => {
                 self.rainbow_mode_end_time = now + 30.0;
             }
-            PowerUp::FireBall => fire_ball::ignite(&mut entities.balls, now + 5.),
+            PowerUp::FireBall => fire_ball::ignite(&mut entities.balls, now + 5. * scale),
             PowerUp::ElDorado => {
                 return Some(Minigame::Expedition(
                     crate::minigames::expedition::Challenge::new(),
                 ));
             }
             PowerUp::BeerFountain => {
-                self.beer_fountain_end_time = now + BEER_FOUNTAIN_DURATION_SECONDS;
+                let duration = BEER_FOUNTAIN_DURATION_SECONDS * scale;
+                if now + duration >= self.beer_fountain_end_time {
+                    self.beer_fountain_duration = duration;
+                    self.beer_fountain_end_time = now + duration;
+                }
             }
             PowerUp::StickyPaddle => {
                 entities.player.paddle_effects.push(PaddleEffect::Sticky {
-                    expires_at: now + 30.0,
+                    expires_at: now + 30.0 * scale,
                 });
             }
-            PowerUp::LavaLamp => entities.lava_lamp.collect(
-                entities
-                    .player
-                    .active_hitbox(self.beer_fountain_end_time > 0.),
-            ),
-            PowerUp::Kenner => self.kenner = Some(Default::default()),
+            PowerUp::LavaLamp => {
+                entities.lava_lamp.collect(
+                    entities
+                        .player
+                        .active_hitbox(self.beer_fountain_end_time > 0.),
+                );
+                entities.lava_lamp.remaining = entities.lava_lamp.remaining.max(10. * scale);
+            }
+            PowerUp::Kenner => {
+                let duration = 6. * scale as f32;
+                if self
+                    .kenner
+                    .as_ref()
+                    .is_none_or(|k| k.duration() - k.elapsed <= duration)
+                {
+                    self.kenner = Some(super::kenner::Kenner {
+                        extra: duration - 6.,
+                        ..Default::default()
+                    });
+                }
+            }
             PowerUp::Beamer => self.beamer_remaining = 12.,
-            PowerUp::PinkDonut => self.spider_pig = Some(Default::default()),
+            PowerUp::PinkDonut => {
+                let duration = super::spider_pig::DURATION * scale as f32;
+                if self
+                    .spider_pig
+                    .as_ref()
+                    .is_none_or(|p| p.duration() - p.age <= duration)
+                {
+                    let pig = self.spider_pig.insert(Default::default());
+                    pig.extra = duration - super::spider_pig::DURATION;
+                }
+            }
             PowerUp::Forklift => {
                 if let Some(trip) = super::forklift::start(
                     entities,
@@ -162,13 +221,40 @@ impl ActiveEffects {
                     self.forklifts.push(trip);
                 }
             }
-            PowerUp::Sauna => self.sauna.activate(),
-            PowerUp::Fliesentisch => self.table = super::table::Table::new(&settings.enabled_items),
-            PowerUp::Pool => activate_modifier(&mut self.pool),
-            PowerUp::PartyBox => activate_modifier(&mut self.partybox),
+            PowerUp::Sauna => {
+                let duration = super::sauna::DURATION * scale;
+                if self.sauna.remaining <= duration {
+                    self.sauna.activate();
+                    self.sauna.remaining = duration;
+                    self.sauna.duration = duration;
+                }
+            }
+            PowerUp::Fliesentisch => {
+                let duration = super::table::DURATION * scale as f32;
+                if self
+                    .table
+                    .as_ref()
+                    .is_none_or(|t| t.broken.is_some() || t.duration - t.age <= duration)
+                {
+                    self.table = super::table::Table::new(&settings.enabled_items);
+                    if let Some(table) = &mut self.table {
+                        table.duration = duration;
+                    }
+                }
+            }
+            PowerUp::Pool => {
+                let pool = self.pool.get_or_insert_default();
+                pool.refresh_for(scale as f32);
+            }
+            PowerUp::PartyBox => {
+                let speaker = self.partybox.get_or_insert_default();
+                speaker.restart(matches!(bonus, Some(Upgrade::MoreWaves)));
+            }
             PowerUp::Cowbell => activate_modifier(&mut self.toast),
             PowerUp::Grill => {
-                self.grill_end_time = now + GRILL_DURATION_SECONDS;
+                self.grill_end_time = self
+                    .grill_end_time
+                    .max(now + GRILL_DURATION_SECONDS * scale);
                 entities.recalculate_power_ups(10, &settings.enabled_items);
             }
         }
@@ -248,6 +334,74 @@ mod tests {
     use crate::entities::BallEffect;
 
     #[test]
+    fn normal_and_forged_pickups_apply_their_listed_bonuses() {
+        use crate::entities::BallEffect;
+        use PowerUp::*;
+        let settings = GameSettings::default();
+        for forged in [false, true] {
+            let mut e = GameEntities::new(0, 0, &settings.enabled_items);
+            let mut fx = ActiveEffects::default();
+            let balls = e.balls.len();
+            let scale = if forged { 1.5 } else { 1. };
+            for kind in [
+                ExtraBall,
+                EspressoMartini,
+                PaddleExpand,
+                StickyPaddle,
+                FireBall,
+                BeerFountain,
+                Grill,
+                LavaLamp,
+                Sauna,
+                Kenner,
+                PinkDonut,
+                Fliesentisch,
+                Pool,
+                PartyBox,
+            ] {
+                fx.apply_pickup(&mut e, &settings, 0., kind, forged);
+                if forged
+                    && !matches!(
+                        kind,
+                        ExtraBall | EspressoMartini | PaddleExpand | StickyPaddle
+                    )
+                {
+                    fx.activate(&mut e, &settings, 0., kind);
+                }
+            }
+            assert_eq!(e.balls.len() - balls, if forged { 2 } else { 1 });
+            assert_eq!(e.extra_lives, if forged { 2 } else { 1 });
+            assert!(e.balls.iter().all(|ball| matches!(ball.ball_effect, BallEffect::Fire { expires_at, .. } if expires_at == 5. * scale)));
+            assert!(
+                matches!(e.player.paddle_effects.as_slice(), [PaddleEffect::Expanded { expires_at: a }, PaddleEffect::Sticky { expires_at: b }] if *a == 30. * scale && a == b)
+            );
+            assert_eq!(fx.beer_fountain_end_time, 20. * scale);
+            assert_eq!(fx.grill_end_time, 20. * scale);
+            assert_eq!(e.lava_lamp.remaining, 10. * scale);
+            assert_eq!(fx.sauna.remaining, 15. * scale);
+            assert_eq!(fx.kenner.unwrap().duration(), 6. * scale as f32);
+            assert_eq!(fx.spider_pig.unwrap().duration(), 12. * scale as f32);
+            assert_eq!(fx.table.unwrap().duration, 20. * scale as f32);
+            let mut pool = fx.pool.unwrap();
+            pool.elapsed = 8. * scale as f32 - 0.01;
+            assert!(!pool.finished());
+            pool.elapsed += 0.01;
+            assert!(pool.finished());
+            let mut speaker = fx.partybox.unwrap();
+            let mut waves = 1;
+            for _ in 0..10000 {
+                if speaker.finished() {
+                    break;
+                }
+                waves += usize::from(speaker.next_wave(0.01).is_some());
+                speaker.advance(0.01, &mut []);
+            }
+            assert!(speaker.finished());
+            assert_eq!(waves, if forged { 12 } else { 8 });
+        }
+    }
+
+    #[test]
     fn espresso_martinis_stack_extra_lives() {
         let settings = GameSettings::default();
         let mut entities = GameEntities::new(0, 0, &settings.enabled_items);
@@ -281,6 +435,8 @@ mod tests {
             for power_up in pickups {
                 let (width, height) = power_up.info().size;
                 entities.falling_power_ups.push(FallingPowerUp {
+                    forged: false,
+                    age: 0.,
                     piece: None,
                     x: hitbox.x,
                     y: hitbox.y,
@@ -340,6 +496,8 @@ mod tests {
         entities.balls[0].velocity_y = 1.;
         entities.balls[0].velocity_x = 0.;
         let item = FallingPowerUp {
+            forged: false,
+            age: 0.,
             piece: None,
             x: 420.,
             y: paddle.y - 60.,
@@ -350,6 +508,8 @@ mod tests {
         };
         entities.falling_power_ups.extend([
             FallingPowerUp {
+                forged: false,
+                age: 0.,
                 piece: None,
                 x: 0.,
                 y: paddle.y + paddle.height - 1.,
