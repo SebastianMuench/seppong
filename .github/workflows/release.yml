@@ -3,10 +3,6 @@ name: Desktop release
 on:
   workflow_dispatch:
     inputs:
-      tag:
-        description: New release tag (vMAJOR.MINOR.PATCH)
-        required: true
-        type: string
       mode:
         description: Build artifacts, create a draft, or publish
         type: choice
@@ -26,20 +22,33 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Validate release inputs
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Read and validate release version
+        id: version
         env:
-          RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_MODE: ${{ inputs.mode }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo 'Use a tag of the form vMAJOR.MINOR.PATCH, such as v0.2.0.' >&2
-            exit 1
-          fi
           if [[ "$RELEASE_MODE" != artifacts && "$GITHUB_REF" != refs/heads/master ]]; then
             echo 'Select master to create or publish a release.' >&2
             exit 1
           fi
+          version=$(python3 - <<'PY'
+          import tomllib
+
+          with open('Cargo.toml', 'rb') as manifest:
+              print(tomllib.load(manifest)['package']['version'])
+          PY
+          )
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Set package.version in Cargo.toml to MAJOR.MINOR.PATCH.' >&2
+            exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: validate
@@ -67,7 +76,7 @@ jobs:
             runner: macos-15-intel
             target: x86_64-apple-darwin
     env:
-      RELEASE_TAG: ${{ inputs.tag }}
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
       RUST_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -95,7 +104,7 @@ jobs:
           compression-level: 0
 
   release:
-    needs: [checks, package]
+    needs: [validate, checks, package]
     if: inputs.mode != 'artifacts' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
@@ -111,13 +120,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
           RELEASE_MODE: ${{ inputs.mode }}
         run: |
           # An existing tag could point to a different commit than these binaries.
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$RELEASE_TAG" --jq '.[].ref')
           if grep -Fxq "refs/tags/$RELEASE_TAG" <<< "$refs"; then
-            echo "Release tag $RELEASE_TAG already exists. Choose a new tag." >&2
+            echo "Release tag $RELEASE_TAG already exists. Bump package.version in Cargo.toml." >&2
+            exit 1
+          fi
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq "$RELEASE_TAG" <<< "$releases"; then
+            echo "A release for $RELEASE_TAG already exists. Open the existing release to publish a draft." >&2
             exit 1
           fi
           shopt -s nullglob
