@@ -839,6 +839,37 @@ mod tests {
     }
 
     #[test]
+    fn summon_stops_remaining_ticks_in_the_frame() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        world.entities.heroes.aldi.owned = [true, true, false];
+        let player = &world.entities.player;
+        world.entities.falling_power_ups.push(FallingPowerUp {
+            age: 0.,
+            piece: Some(2),
+            x: player.x,
+            y: player.y,
+            width: 10.,
+            height: 10.,
+            velocity_y: 1.,
+            pickup: crate::power_ups::forge::Pickup::normal(PowerUp::CussengAldi),
+        });
+        let PlayFrame::Live(ticks) = world.begin_frame(0.1, settings.speed, false) else {
+            panic!("expected a live frame");
+        };
+        assert!(ticks > 1);
+        let mut executed = 0;
+        crate::game::run_live_ticks(ticks, || {
+            executed += 1;
+            let outcome = world.tick(PlayerInput::default(), 1., &settings);
+            world.frozen() || !matches!(outcome, RoundOutcome::Playing)
+        });
+        assert!(world.frozen());
+        assert_eq!(executed, 1);
+        assert_eq!(world.entities.heroes.aldi.summon_time(), Some(0.));
+    }
+
+    #[test]
     fn aldi_collected_together_freezes_world_and_stacks_with_expansion() {
         let settings = GameSettings::default();
         let mut world = World::new(0, Grid::Standard, &settings);
