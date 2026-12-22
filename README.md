@@ -18,38 +18,19 @@ See the [desktop release guide](docs/release.md) to prepare a version, create a 
 
 ## Future Plans
 
-- [ ] Aufguss minigame — Build heat with successful paddle returns. In a timed
-      challenge, use a ladle and water bucket at the stove and watch the
-      thermometer to keep the sauna at the ideal temperature without overheating.
-
-- [x] implement a power up that let's the beer bottle rotate and
-      'shoot' a stream that pushes balls up
 - [ ] rebalance power ups (either max amount or way lower drop chance) - this will be ongoing
-- [x] Nice Game Won/Lost Screens
-- [x] stylized background
-- [x] handling the paddle height scaling
-- [x] six progressively harder levels
-- [x] multi-hit bricks
-- [x] add a menu
-- [x] create background music
-- [ ] improve bear fountain animation
 - [ ] track overall game tries
 - [ ] highscores
 - [ ] more power ups
-  - [x] cowbell (Yachter toast that knocks balls upward)
-  - [x] extra life power up
   - [ ] moses (removes middle blocks and splits pool water)
-  - [x] fliesentisch (wichtig! not sure what this should do yet)(klos - nimm einfach das bild)
+  - [ ] klos
   - [ ] bad version of items, you can hardly recgonize and if you pick it up it will joke about your mother.
   - [ ] clock item that spawns aldiman after 3 levels
-  - [ ] ofen: (jumping mini game over the pieces of woot): spawn a shitlot of fireballs
-  - [ ] pasi: grow a weed plantage. let's an urwald grow.
+  - [ ] ofen: (jumping mini game over the pieces of woot): spawn a shitload of fireballs
   - [ ] emma is cold everytime
-  - [ ] separate verions of background games
+  - [ ] separate verions of background
   - [ ] badman x harry potter x rabbit x dieing tiger in the backbground
   - [ ] marian fucks over the alcohol shelf
-  - [ ] marian is a bad person (as a tiger)
-  - [ ] pasi as the god of forge. upgrades every item (needs to include multiple item lvls)
   - [ ] fireball x fliesentisch interaction
   - [ ] moeven and lighthouse
   - [ ] red vinni -> he's basically dieing
