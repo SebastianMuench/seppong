@@ -14,9 +14,7 @@ references of my friend group.
 
 Download a desktop package from [GitHub Releases](../../releases) and follow the [launch instructions](docs/play-desktop.md).
 
-Set `package.version` in `Cargo.toml` to the version you want to ship. For the next release, bump the patch for fixes or the minor version for new features while the game is at `0.x`. Run `cargo check` to update `Cargo.lock` and commit both files. The workflow derives the release tag and archive names from that version. For example, `0.1.0` becomes `v0.1.0`.
-
-Open **Actions → Desktop release → Run workflow** and select `master`. Choose `draft` to review the release before publishing, `publish` to make it public after checks pass, or `artifacts` to download test builds from the workflow run without creating a release. The workflow packages Linux x64, Windows x64, and both Intel and Apple Silicon macOS. Each archive contains the executable and its assets.
+See the [desktop release guide](docs/release.md) to prepare a version, create a draft and publish it.
 
 ## Future Plans
 

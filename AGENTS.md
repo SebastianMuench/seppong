@@ -12,8 +12,10 @@ Seppong is a Rust 2024 Macroquad game for desktop and WebAssembly. Runtime asset
 
 ## Review and commits
 
+Work on a branch and open a pull request into `master`. Merge or publish only when requested.
+
 Keep rendering in focused modules under `src/draw/` and expose shared entry points in `src/draw.rs`. Use conventional commits such as `fix(ball-velocity): cap rebound speed`. In PRs, include the checks run and a screenshot or recording for visual changes. Call out asset, balance and WASM changes where relevant.
 
 ## Gortex query size
 
-Start focused `explore.task` requests with `options.max_symbols: 3`. Use `output.compact: true` for batch edit receipts. Run `change.detect` with `source.scope: "all"` and `output: {compact: true, summary_only: true}` once per logical change. Use `git status --short --untracked-files=all` to catch additions that change detection skips. Discover community skills from the skill catalog when you need them.
+Start focused `explore.task` requests with `options.max_symbols: 3`. Use `output.compact: true` for batch edit receipts. Run `change.detect` with `source.scope: "all"` and `output: {compact: true, summary_only: true}` once per logical change. Use `git status --short --untracked-files=all` to catch additions that change detection skips. For signature verification and focused queries, see [Gortex query examples](docs/gortex-queries.md). Discover community skills from the skill catalog when you need them.

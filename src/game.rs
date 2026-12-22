@@ -23,6 +23,14 @@ use macroquad::{
 #[cfg(feature = "preview")]
 mod preview;
 
+pub(crate) fn run_live_ticks(ticks: u32, mut tick: impl FnMut() -> bool) {
+    for _ in 0..ticks {
+        if tick() {
+            break;
+        }
+    }
+}
+
 pub struct Game {
     #[cfg(feature = "preview")]
     preview: preview::Preview,
@@ -111,16 +119,14 @@ impl Game {
                     PlayFrame::Live(ticks) => {
                         self.controls.capture(press.is_some());
                         let aspect = draw::board_aspect();
-                        for _ in 0..ticks {
+                        run_live_ticks(ticks, || {
                             self.effects.advance(STEP);
                             let outcome =
                                 self.world
                                     .tick(self.controls.next_tick(), aspect, &self.settings);
                             self.apply_outcome(outcome);
-                            if self.world.frozen() || !matches!(self.state, GameState::Playing) {
-                                break;
-                            }
-                        }
+                            self.world.frozen() || !matches!(self.state, GameState::Playing)
+                        });
                     }
                 }
             }
