@@ -11,7 +11,7 @@ use crate::{
     screens::{self, Action},
     settings::GameSettings,
     state::GameState::{self, Menu},
-    world::{RoundOutcome, STEP, World},
+    world::{PlayFrame, RoundOutcome, STEP, World},
 };
 use macroquad::{
     camera::set_default_camera,
@@ -96,33 +96,30 @@ impl Game {
                 self.apply_outcome(outcome);
             }
             GameState::Playing => {
-                if let Some(t) = self.world.entities.heroes.aldi.summon {
-                    let elapsed = t + get_frame_time();
-                    self.world.entities.heroes.aldi.summon =
-                        (elapsed < crate::aldi::DURATION).then_some(elapsed);
-                } else if is_key_pressed(KeyCode::P)
+                let pause = is_key_pressed(KeyCode::P)
                     || is_key_pressed(KeyCode::Escape)
-                    || press.is_some_and(|p| draw::pause_button().contains(p))
+                    || press.is_some_and(|p| draw::pause_button().contains(p));
+                match self
+                    .world
+                    .begin_frame(get_frame_time(), self.settings.speed, pause)
                 {
-                    self.state = GameState::Pause(PauseAction::Resume);
-                    self.controls = PlayerControls::default();
-                } else {
-                    self.controls.capture(press.is_some());
-                    let aspect = draw::board_aspect();
-                    for _ in 0..self
-                        .world
-                        .timers
-                        .ticks_due(get_frame_time(), self.settings.speed)
-                    {
-                        self.effects.advance(STEP);
-                        let outcome =
-                            self.world
-                                .tick(self.controls.next_tick(), aspect, &self.settings);
-                        self.apply_outcome(outcome);
-                        if self.world.entities.heroes.aldi.summon.is_some()
-                            || !matches!(self.state, GameState::Playing)
-                        {
-                            break;
+                    PlayFrame::Frozen => {}
+                    PlayFrame::Pause => {
+                        self.state = GameState::Pause(PauseAction::Resume);
+                        self.controls = PlayerControls::default();
+                    }
+                    PlayFrame::Live(ticks) => {
+                        self.controls.capture(press.is_some());
+                        let aspect = draw::board_aspect();
+                        for _ in 0..ticks {
+                            self.effects.advance(STEP);
+                            let outcome =
+                                self.world
+                                    .tick(self.controls.next_tick(), aspect, &self.settings);
+                            self.apply_outcome(outcome);
+                            if self.world.frozen() || !matches!(self.state, GameState::Playing) {
+                                break;
+                            }
                         }
                     }
                 }
@@ -141,7 +138,7 @@ impl Game {
         self.audio
             .update(self.state, self.world.entities.level, &self.settings);
         if matches!(self.state, GameState::Playing)
-            && let Some(t) = self.world.entities.heroes.aldi.summon
+            && let Some(t) = self.world.entities.heroes.aldi.summon_time()
         {
             self.audio.summon(t);
         }
@@ -270,7 +267,7 @@ impl Game {
             &self.world.entities.heroes,
         );
         draw::extra_lives(self.world.entities.extra_lives);
-        if show_aldi && aldi.summon.is_none() {
+        if show_aldi && aldi.summon_time().is_none() {
             draw::aldi_tracker(aldi);
         }
     }

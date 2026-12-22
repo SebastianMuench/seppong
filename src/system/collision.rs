@@ -719,12 +719,12 @@ mod tests {
         next.resolve(&mut drops);
         assert_eq!(drops[0].piece, Some(missed));
         next.collect(missed);
-        assert_eq!(next.summon, Some(0.));
+        assert_eq!(next.summon_time(), Some(0.));
         assert!(!next.intervene(Vec2::ZERO));
         drops[0].piece = None;
         next.resolve(&mut drops);
         assert!(drops.is_empty());
-        next.summon = None;
+        next.advance_summon(crate::aldi::DURATION);
         for _ in 0..50 {
             assert!(next.intervene(Vec2::ZERO));
             next.advance(0.79);

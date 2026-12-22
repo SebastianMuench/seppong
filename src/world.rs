@@ -142,7 +142,28 @@ pub struct World {
     pub active: ActiveEffects,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum PlayFrame {
+    Frozen,
+    Pause,
+    Live(u32),
+}
+
 impl World {
+    pub fn begin_frame(&mut self, elapsed: f32, speed: GameSpeed, pause: bool) -> PlayFrame {
+        if self.entities.heroes.aldi.advance_summon(elapsed) {
+            PlayFrame::Frozen
+        } else if pause {
+            PlayFrame::Pause
+        } else {
+            PlayFrame::Live(self.timers.ticks_due(elapsed, speed))
+        }
+    }
+
+    pub fn frozen(&self) -> bool {
+        self.entities.heroes.aldi.summon_time().is_some()
+    }
+
     pub fn start_level(
         level: usize,
         grid: Grid,
@@ -183,7 +204,7 @@ impl World {
         settings: &GameSettings,
     ) -> RoundOutcome {
         self.entities.events.clear();
-        if self.entities.heroes.aldi.summon.is_some() {
+        if self.frozen() {
             return RoundOutcome::Playing;
         }
         let effect_dt = self.timers.advance(&self.entities.balls);
@@ -840,11 +861,20 @@ mod tests {
             });
         }
         world.tick(PlayerInput::default(), 1., &settings);
-        assert_eq!(world.entities.heroes.aldi.summon, Some(0.));
+        assert!(world.frozen());
+        assert_eq!(world.entities.heroes.aldi.summon_time(), Some(0.));
         let now = world.timers.now;
         world.tick(PlayerInput::default(), 1., &settings);
         assert_eq!(world.timers.now, now);
-        world.entities.heroes.aldi.summon = None;
+        let speed = settings.speed;
+        let half = crate::aldi::DURATION / 2.;
+        assert_eq!(world.begin_frame(half, speed, true), PlayFrame::Frozen);
+        assert_eq!(world.entities.heroes.aldi.summon_time(), Some(half));
+        assert_eq!(world.begin_frame(half, speed, false), PlayFrame::Frozen);
+        assert!(!world.frozen());
+        assert_eq!(world.timers.now, now);
+        assert_eq!(world.begin_frame(0., speed, true), PlayFrame::Pause);
+        assert_eq!(world.begin_frame(0., speed, false), PlayFrame::Live(0));
         world.tick(PlayerInput::default(), 1., &settings);
         assert_eq!(world.entities.player.width, width * 2.5);
         let x = world.entities.player.x;

@@ -38,7 +38,7 @@ pub fn piece(index: usize, pos: Vec2, h: f32, aspect: f32, lit: bool) {
     );
 }
 pub fn shake(a: CussengAldi) -> Vec2 {
-    let t = a.summon.unwrap_or(0.);
+    let t = a.summon_time().unwrap_or(0.);
     let strength = if (2.0..2.45).contains(&t) {
         6.
     } else if (0.50..0.61).contains(&a.cooldown) {
@@ -52,7 +52,7 @@ pub fn draw(a: CussengAldi, aspect: f32) {
     let scale = vec2(1. / aspect, 1.);
     let span = WORLD_H.min(WORLD_W * aspect);
     let center = vec2(WORLD_W, WORLD_H) * 0.5;
-    if let Some(t) = a.summon {
+    if let Some(t) = a.summon_time() {
         summon(t, center, scale, span);
         return;
     }

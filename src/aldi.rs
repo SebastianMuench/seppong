@@ -8,7 +8,7 @@ pub const SWEATER: usize = 2;
 #[derive(Default, Debug, Clone, Copy)]
 pub struct CussengAldi {
     pub owned: [bool; 3],
-    pub summon: Option<f32>,
+    summon: Option<f32>,
     pub target: Vec2,
     pub cooldown: f32,
     pub pose: usize,
@@ -44,6 +44,20 @@ impl CussengAldi {
             true
         });
     }
+    pub fn summon_time(&self) -> Option<f32> {
+        self.summon
+    }
+
+    /// The summon owns the whole frame, including the frame it ends on.
+    pub fn advance_summon(&mut self, elapsed: f32) -> bool {
+        let Some(time) = self.summon else {
+            return false;
+        };
+        let time = time + elapsed;
+        self.summon = (time < DURATION).then_some(time);
+        true
+    }
+
     pub fn collect(&mut self, piece: usize) {
         if !self.owned[piece] {
             self.owned[piece] = true;
