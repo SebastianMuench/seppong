@@ -186,7 +186,6 @@ mod tests {
         e.balls.push(Ball::new());
         e.balls[0].hold_on_paddle(e.player.hitbox());
         e.falling_power_ups.push(FallingPowerUp {
-            forged: false,
             age: 0.,
             piece: None,
             x: 0.,
@@ -194,7 +193,7 @@ mod tests {
             width: 40.,
             height: 35.,
             velocity_y: 1.,
-            power_up: PowerUp::ExtraBall,
+            pickup: crate::power_ups::forge::Pickup::normal(PowerUp::ExtraBall),
         });
         Hero::Lara.apply(&mut e, 0.);
         assert!(e.balls.iter().all(|b| !b.is_held() && b.velocity_y < 0.));
@@ -273,7 +272,7 @@ mod tests {
         assert!(
             e.falling_power_ups
                 .iter()
-                .all(|item| item.power_up == PowerUp::Pool)
+                .all(|item| item.pickup.kind() == PowerUp::Pool)
         );
         destroy_block(&mut e, 1, 2);
         assert_eq!(e.falling_power_ups.len(), 6);

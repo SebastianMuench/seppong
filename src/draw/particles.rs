@@ -224,7 +224,7 @@ impl Effects {
     pub fn glow(&self, item: &FallingPowerUp) {
         let center = vec2(item.x + item.width / 2., item.y + item.height / 2.);
         let t = self.time * 3. + item.x;
-        let tier = item.power_up.info().tier;
+        let tier = item.pickup.kind().info().tier;
         let color = tier.color();
         let strength = tier.intensity();
         let radius = item.width.max(item.height) * (0.46 + 0.19 * strength);

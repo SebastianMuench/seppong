@@ -136,9 +136,8 @@ mod tests {
             let paddle = e.player.hitbox();
             let (width, height) = PowerUp::Forklift.info().size;
             e.falling_power_ups.push(FallingPowerUp {
-                forged: false,
                 age: 0.,
-                power_up: PowerUp::Forklift,
+                pickup: crate::power_ups::forge::Pickup::normal(PowerUp::Forklift),
                 piece: None,
                 width,
                 height,

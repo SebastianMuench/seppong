@@ -1,4 +1,4 @@
-use crate::entities::{BlockCoordinates, PowerUp};
+use crate::entities::BlockCoordinates;
 use macroquad::math::Vec2;
 
 #[derive(Clone, Copy)]
@@ -39,8 +39,7 @@ pub enum GameEvent {
     },
     Forged,
     PowerUpCollected {
-        forged: bool,
-        power_up: PowerUp,
+        pickup: crate::power_ups::forge::Pickup,
         position: Vec2,
     },
     MinigameWon,

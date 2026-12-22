@@ -10,23 +10,56 @@ impl Forge {
         self.charges = self.charges.saturating_add(5);
     }
 
-    pub fn spend(&mut self, item: PowerUp) -> bool {
-        if self.charges == 0 || upgrade(item).is_none() {
-            return false;
+    pub fn spend(&mut self, item: PowerUp) -> Pickup {
+        if self.charges > 0
+            && let Some(pickup) = Pickup::forged(item)
+        {
+            self.charges -= 1;
+            return pickup;
         }
-        self.charges -= 1;
-        true
+        Pickup::normal(item)
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pickup {
+    kind: PowerUp,
+    bonus: Option<Upgrade>,
+}
+
+impl Pickup {
+    pub fn normal(kind: PowerUp) -> Self {
+        Self { kind, bonus: None }
+    }
+
+    pub fn forged(kind: PowerUp) -> Option<Self> {
+        Some(Self {
+            kind,
+            bonus: Some(upgrade(kind)?),
+        })
+    }
+
+    pub fn kind(self) -> PowerUp {
+        self.kind
+    }
+
+    pub fn bonus(self) -> Option<Upgrade> {
+        self.bonus
+    }
+
+    pub fn is_forged(self) -> bool {
+        self.bonus.is_some()
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Upgrade {
     Double,
     Longer,
     MoreWaves,
 }
 
-pub fn upgrade(item: PowerUp) -> Option<Upgrade> {
+fn upgrade(item: PowerUp) -> Option<Upgrade> {
     use PowerUp::*;
     match item {
         ExtraBall | EspressoMartini => Some(Upgrade::Double),
@@ -49,7 +82,7 @@ mod tests {
         forge.collect();
         for item in POWER_UP_CATALOG {
             if upgrade(item.power_up).is_none() {
-                assert!(!forge.spend(item.power_up));
+                assert!(!forge.spend(item.power_up).is_forged());
             }
         }
         assert_eq!(forge.charges, 10);
@@ -61,8 +94,8 @@ mod tests {
             14
         );
         for _ in 0..10 {
-            assert!(forge.spend(PowerUp::Fliesentisch));
+            assert!(forge.spend(PowerUp::Fliesentisch).is_forged());
         }
-        assert!(!forge.spend(PowerUp::ExtraBall));
+        assert!(!forge.spend(PowerUp::ExtraBall).is_forged());
     }
 }

@@ -68,8 +68,7 @@ impl ActiveEffects {
                     pieces.push_back(piece);
                 }
                 entities.events.push(GameEvent::PowerUpCollected {
-                    power_up: power_up.power_up,
-                    forged: power_up.forged,
+                    pickup: power_up.pickup,
                     position: vec2(power_up.x + power_up.width / 2., paddle_hitbox.y),
                 });
                 false
@@ -81,14 +80,11 @@ impl ActiveEffects {
         let mut session = None;
         // Snapshot the range so activation can append events without replaying them.
         for index in first_pickup..entities.events.len() {
-            let GameEvent::PowerUpCollected {
-                power_up, forged, ..
-            } = entities.events[index]
-            else {
+            let GameEvent::PowerUpCollected { pickup, .. } = entities.events[index] else {
                 continue;
             };
             // Apply ordinary pickups even when several boxes land in the same frame.
-            if power_up == PowerUp::CussengAldi
+            if pickup.kind() == PowerUp::CussengAldi
                 && let Some(piece) = pieces.pop_front()
             {
                 entities.heroes.aldi.collect(piece);
@@ -96,7 +92,7 @@ impl ActiveEffects {
                     entities.player.add_sweater();
                 }
             }
-            let request = self.apply_pickup(entities, settings, now, power_up, forged);
+            let request = self.apply_pickup(entities, settings, now, pickup);
             session = session.or(request);
         }
         session
@@ -110,7 +106,12 @@ impl ActiveEffects {
         now: f64,
         power_up: PowerUp,
     ) -> Option<Minigame> {
-        self.apply_pickup(entities, settings, now, power_up, false)
+        self.apply_pickup(
+            entities,
+            settings,
+            now,
+            super::forge::Pickup::normal(power_up),
+        )
     }
 
     fn apply_pickup(
@@ -118,11 +119,11 @@ impl ActiveEffects {
         entities: &mut GameEntities,
         settings: &GameSettings,
         now: f64,
-        power_up: PowerUp,
-        forged: bool,
+        pickup: super::forge::Pickup,
     ) -> Option<Minigame> {
-        use super::forge::{Upgrade, upgrade};
-        let bonus = forged.then(|| upgrade(power_up)).flatten();
+        use super::forge::Upgrade;
+        let power_up = pickup.kind();
+        let bonus = pickup.bonus();
         let count = if matches!(bonus, Some(Upgrade::Double)) {
             2
         } else {
@@ -359,7 +360,13 @@ mod tests {
                 Pool,
                 PartyBox,
             ] {
-                fx.apply_pickup(&mut e, &settings, 0., kind, forged);
+                use crate::power_ups::forge::Pickup;
+                let pickup = if forged {
+                    Pickup::forged(kind).unwrap()
+                } else {
+                    Pickup::normal(kind)
+                };
+                fx.apply_pickup(&mut e, &settings, 0., pickup);
                 if forged
                     && !matches!(
                         kind,
@@ -435,14 +442,13 @@ mod tests {
             for power_up in pickups {
                 let (width, height) = power_up.info().size;
                 entities.falling_power_ups.push(FallingPowerUp {
-                    forged: false,
                     age: 0.,
                     piece: None,
                     x: hitbox.x,
                     y: hitbox.y,
                     width,
                     height,
-                    power_up,
+                    pickup: crate::power_ups::forge::Pickup::normal(power_up),
                     velocity_y: 1.,
                 });
             }
@@ -457,7 +463,7 @@ mod tests {
                 .events
                 .iter()
                 .filter_map(|event| match event {
-                    GameEvent::PowerUpCollected { power_up, .. } => Some(*power_up),
+                    GameEvent::PowerUpCollected { pickup, .. } => Some(pickup.kind()),
                     _ => None,
                 })
                 .collect();
@@ -496,7 +502,6 @@ mod tests {
         entities.balls[0].velocity_y = 1.;
         entities.balls[0].velocity_x = 0.;
         let item = FallingPowerUp {
-            forged: false,
             age: 0.,
             piece: None,
             x: 420.,
@@ -504,11 +509,10 @@ mod tests {
             width: 20.,
             height: 20.,
             velocity_y: 1.,
-            power_up: PowerUp::ExtraBall,
+            pickup: crate::power_ups::forge::Pickup::normal(PowerUp::ExtraBall),
         };
         entities.falling_power_ups.extend([
             FallingPowerUp {
-                forged: false,
                 age: 0.,
                 piece: None,
                 x: 0.,

@@ -411,14 +411,13 @@ mod light_switch_tests {
             PowerUp::Door,
         ] {
             world.entities.falling_power_ups.push(FallingPowerUp {
-                forged: false,
                 age: 0.,
                 piece: None,
                 x: p.x + p.width / 2.,
                 y: p.y - 5.,
                 width: 10.,
                 height: 10.,
-                power_up,
+                pickup: crate::power_ups::forge::Pickup::normal(power_up),
                 velocity_y: 0.,
             });
         }
@@ -457,7 +456,7 @@ mod light_switch_tests {
         ));
         assert_eq!(world.entities.falling_power_ups.len(), 1);
         assert_eq!(
-            world.entities.falling_power_ups[0].power_up,
+            world.entities.falling_power_ups[0].pickup.kind(),
             PowerUp::LightSwitch
         );
     }
@@ -645,18 +644,21 @@ mod tests {
         world.apply_reward(Reward::Kraken { row: 0, columns: 4 });
         let e = &mut world.entities;
         assert_eq!(e.heroes.forge.charges, 0);
-        assert_eq!(e.falling_power_ups[0].power_up, PowerUp::EspressoMartini);
+        assert_eq!(
+            e.falling_power_ups[0].pickup.kind(),
+            PowerUp::EspressoMartini
+        );
         assert_eq!(
             e.falling_power_ups
                 .iter()
-                .map(|p| p.forged)
+                .map(|p| p.pickup.is_forged())
                 .collect::<Vec<_>>(),
             [true, false, true, false]
         );
         let hitbox = e.player.active_hitbox(false);
         for drop in &mut e.falling_power_ups {
             drop.x = hitbox.x;
-            drop.y = if drop.power_up == PowerUp::ExtraBall {
+            drop.y = if drop.pickup.kind() == PowerUp::ExtraBall {
                 crate::WORLD_H + 1.
             } else {
                 hitbox.y
@@ -766,7 +768,6 @@ mod tests {
         let width = e.player.width;
         for piece in [Some(1), None, Some(0), Some(2)] {
             e.falling_power_ups.push(FallingPowerUp {
-                forged: false,
                 age: 0.,
                 piece,
                 x: e.player.x,
@@ -774,11 +775,11 @@ mod tests {
                 width: 10.,
                 height: 10.,
                 velocity_y: 1.,
-                power_up: if piece.is_some() {
+                pickup: crate::power_ups::forge::Pickup::normal(if piece.is_some() {
                     PowerUp::CussengAldi
                 } else {
                     PowerUp::PaddleExpand
-                },
+                }),
             });
         }
         world.tick(PlayerInput::default(), 1., &settings);
@@ -809,7 +810,6 @@ mod tests {
                 }
             }
             e.falling_power_ups.push(FallingPowerUp {
-                forged: false,
                 age: 0.,
                 piece: None,
                 x: e.player.x,
@@ -817,7 +817,7 @@ mod tests {
                 width: 10.,
                 height: 10.,
                 velocity_y: 1.,
-                power_up: PowerUp::VerraeterAnBord,
+                pickup: crate::power_ups::forge::Pickup::normal(PowerUp::VerraeterAnBord),
             });
             let outcome = world.tick(PlayerInput::default(), 1., &settings);
             assert!(world.entities.falling_power_ups.is_empty());
@@ -1063,7 +1063,7 @@ mod tests {
             assert!(entities.falling_power_ups.is_empty());
             update_lava_lamp(&mut entities, 1., false);
             assert_eq!(entities.falling_power_ups.len(), 1);
-            assert!(entities.falling_power_ups[0].power_up == PowerUp::LavaLamp);
+            assert!(entities.falling_power_ups[0].pickup.kind() == PowerUp::LavaLamp);
             assert!(matches!(
                 (level, entities.round_state()),
                 (0, RoundOutcome::LevelCleared) | (_, RoundOutcome::GameWon)

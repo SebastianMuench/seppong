@@ -76,7 +76,7 @@ fn effect(event: GameEvent) -> Option<Clip> {
         PaddleHit(_) => Clip::Paddle,
         BrickDestroyed { .. } => Clip::Brick,
         BallLost => Clip::Lost,
-        PowerUpCollected { power_up, .. } => match power_up {
+        PowerUpCollected { pickup, .. } => match pickup.kind() {
             PowerUp::BeerFountain => Clip::Fountain,
             PowerUp::PartyBox => Clip::Left,
             _ => Clip::Pickup,

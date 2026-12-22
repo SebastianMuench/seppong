@@ -30,7 +30,7 @@ impl CussengAldi {
             taken[piece] = true;
         }
         drops.retain_mut(|d| {
-            if d.power_up != PowerUp::CussengAldi || d.piece.is_some() {
+            if d.pickup.kind() != PowerUp::CussengAldi || d.piece.is_some() {
                 return true;
             }
             let mut missing = (0..3).filter(|&i| !taken[i]);

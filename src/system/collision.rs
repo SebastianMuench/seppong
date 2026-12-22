@@ -231,9 +231,9 @@ fn hit_ball_block(
             piercing: fire,
         });
         if let Some(item) = heroes.drop_for(block.power_up.take()) {
-            let forged = heroes.forge.spend(item);
-            spawn_falling_power_up(drops, rect, item, forged);
-            if forged {
+            let pickup = heroes.forge.spend(item);
+            spawn_falling_power_up(drops, rect, pickup);
+            if pickup.is_forged() {
                 events.push(GameEvent::Forged);
             }
             if item == PowerUp::CussengAldi {
@@ -248,9 +248,9 @@ fn hit_ball_block(
 fn spawn_falling_power_up(
     falling_power_ups: &mut Vec<FallingPowerUp>,
     block_rect: BlockCoordinates,
-    power_up: PowerUp,
-    forged: bool,
+    pickup: crate::power_ups::forge::Pickup,
 ) {
+    let power_up = pickup.kind();
     let center_x = block_rect.x + block_rect.width / 2.0;
     let center_y = block_rect.y + block_rect.height / 2.0;
     let velocity_y = WORLD_H * 0.002;
@@ -263,14 +263,13 @@ fn spawn_falling_power_up(
         (center_x, center_y)
     };
     falling_power_ups.push(FallingPowerUp {
-        forged,
+        pickup,
         age: 0.,
         piece: None,
         x,
         y,
         width,
         height,
-        power_up,
         velocity_y,
     });
 }
@@ -768,7 +767,7 @@ mod tests {
         handle_block_collision(&mut e, false);
         assert!(e.blocks.iter().flatten().all(|b| b.hits_left == 0));
         assert_eq!(e.falling_power_ups.len(), 1);
-        assert_eq!(e.falling_power_ups[0].power_up, PowerUp::ExtraBall);
+        assert_eq!(e.falling_power_ups[0].pickup.kind(), PowerUp::ExtraBall);
     }
 
     #[test]
@@ -815,7 +814,7 @@ mod tests {
             game.balls[0].y = 29.;
         }
         assert_eq!(game.falling_power_ups.len(), 1);
-        assert!(matches!(game.falling_power_ups[0].power_up, PowerUp::Grill));
+        assert_eq!(game.falling_power_ups[0].pickup.kind(), PowerUp::Grill);
     }
 
     #[test]

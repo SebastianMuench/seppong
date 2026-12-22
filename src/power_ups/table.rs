@@ -91,14 +91,13 @@ impl Table {
             entities.events.push(GameEvent::ToastClink);
             let (width, height) = power_up.info().size;
             entities.falling_power_ups.push(FallingPowerUp {
-                forged: false,
                 age: 0.,
                 piece: None,
                 x: self.slot_x(index) - width / 2.,
                 y: self.bounds().y,
                 width,
                 height,
-                power_up,
+                pickup: super::forge::Pickup::normal(power_up),
                 velocity_y: WORLD_H * 0.002,
             });
             entities
@@ -179,14 +178,19 @@ mod tests {
         entities.balls = vec![ball];
         let first = table.slots[1].unwrap();
         assert!(!table.advance(&mut entities, SLIDE / 2.));
-        assert_eq!(entities.falling_power_ups[0].power_up, first);
+        assert_eq!(entities.falling_power_ups[0].pickup.kind(), first);
         assert_eq!(entities.balls[0].velocity_y, -1.);
         table.advance(&mut entities, 0.01);
         assert_eq!(entities.falling_power_ups.len(), 1);
         entities.balls = vec![ball, ball];
         table.advance(&mut entities, 0.01);
         assert_eq!(entities.falling_power_ups.len(), 2);
-        assert!(entities.falling_power_ups.iter().all(|drop| !drop.forged));
+        assert!(
+            entities
+                .falling_power_ups
+                .iter()
+                .all(|drop| !drop.pickup.is_forged())
+        );
         assert_eq!(entities.heroes.forge.charges, 5);
         assert!(table.advance(&mut entities, SHATTER));
     }

@@ -24,11 +24,7 @@ struct Scene {
     ticks: Option<u16>,
 }
 
-#[derive(Clone, Copy)]
-struct Pickup {
-    kind: PowerUp,
-    forged: bool,
-}
+use forge::Pickup;
 
 fn item(name: &str) -> Option<PowerUp> {
     POWER_UP_CATALOG
@@ -41,17 +37,17 @@ impl Pickup {
     fn parse(value: &str) -> Option<Self> {
         let forged = value.starts_with('+');
         let kind = item(value.strip_prefix('+').unwrap_or(value))?;
-        if forged && forge::upgrade(kind).is_none() {
-            return None;
+        if forged {
+            Self::forged(kind)
+        } else {
+            Some(Self::normal(kind))
         }
-        Some(Self { kind, forged })
     }
 
     fn at(self, x: f32, y: f32) -> FallingPowerUp {
-        let (width, height) = self.kind.info().size;
+        let (width, height) = self.kind().info().size;
         FallingPowerUp {
-            power_up: self.kind,
-            forged: self.forged,
+            pickup: self,
             piece: None,
             age: 0.,
             width,
@@ -82,7 +78,7 @@ impl Scene {
                 "drop" => scene.drops.push(Pickup::parse(value).ok_or(token)?),
                 "effect" => {
                     let pickup = Pickup::parse(value).ok_or(token)?;
-                    if pickup.kind == PowerUp::CussengAldi {
+                    if pickup.kind() == PowerUp::CussengAldi {
                         return Err(token);
                     }
                     scene.effects.push(pickup);
@@ -112,7 +108,7 @@ impl Scene {
         for (index, pickup) in self.drops.iter().enumerate() {
             let x = WORLD_W * (index + 1) as f32 / (self.drops.len() + 1) as f32;
             entities.falling_power_ups.push(pickup.at(x, WORLD_H * 0.6));
-            if pickup.kind == PowerUp::CussengAldi {
+            if pickup.kind() == PowerUp::CussengAldi {
                 entities
                     .heroes
                     .aldi
@@ -184,14 +180,17 @@ impl Game {
             let activate = is_key_pressed(KeyCode::A);
             if activate || is_key_pressed(KeyCode::D) {
                 let kind = self.ui.gallery.selected_item().power_up;
-                let forged = forge::upgrade(kind).is_some()
-                    && (macroquad::input::is_key_down(KeyCode::LeftShift)
-                        || macroquad::input::is_key_down(KeyCode::RightShift));
+                let pickup = if macroquad::input::is_key_down(KeyCode::LeftShift)
+                    || macroquad::input::is_key_down(KeyCode::RightShift)
+                {
+                    Pickup::forged(kind).unwrap_or_else(|| Pickup::normal(kind))
+                } else {
+                    Pickup::normal(kind)
+                };
                 let mut scene = Scene {
                     ticks: Some(0),
                     ..Default::default()
                 };
-                let pickup = Pickup { kind, forged };
                 if activate && kind != PowerUp::CussengAldi {
                     scene.effects.push(pickup);
                 } else {
@@ -247,9 +246,21 @@ mod tests {
         assert_eq!(world.active.sauna.remaining, 22.5);
         let drops = &world.entities.falling_power_ups;
         assert_eq!(drops.len(), 2);
-        assert!(drops[0].forged && !drops[1].forged);
+        assert!(drops[0].pickup.is_forged() && !drops[1].pickup.is_forged());
         assert!(drops[0].x < drops[1].x);
         assert_eq!(scene.ticks, Some(0));
+    }
+
+    #[test]
+    fn forged_previews_match_charged_brick_drops() {
+        for entry in POWER_UP_CATALOG {
+            let kind = entry.power_up;
+            let mut forge = forge::Forge { charges: 1 };
+            let preview = Pickup::parse(&format!("+{kind:?}"));
+            let drop = forge.spend(kind);
+            assert_eq!(preview, drop.is_forged().then_some(drop));
+            assert_eq!(forge.charges, u32::from(preview.is_none()));
+        }
     }
 
     #[test]

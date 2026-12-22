@@ -229,13 +229,13 @@ pub fn draw_game(game: &Game) {
         }
         super::pickups::draw(
             &game.textures,
-            power_up.power_up,
+            power_up.pickup.kind(),
             center,
             power_up.height,
             game.world.timers.now as f32,
             super::pickups::Display::Falling { tint: color },
         );
-        if power_up.forged {
+        if power_up.pickup.is_forged() {
             super::forge::embellish(center, vec2(power_up.width, power_up.height), power_up.age);
         }
     }
