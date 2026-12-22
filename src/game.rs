@@ -67,24 +67,8 @@ impl Game {
             } else {
                 Grid::Standard
             };
-        let mut aldi = crate::aldi::CussengAldi::default();
-        let mut forge = Default::default();
-        let extra_lives = if matches!(self.state, GameState::LevelCleared)
-            && level == self.world.entities.level + 1
-        {
-            forge = self.world.entities.heroes.forge;
-            aldi = self.world.entities.heroes.aldi.next_level();
-            self.world.entities.extra_lives
-        } else {
-            0
-        };
-        self.world = World::new(level, grid, &self.settings);
-        self.world.entities.extra_lives = extra_lives;
-        self.world.entities.heroes.forge = forge;
-        self.world.entities.heroes.aldi = aldi;
-        if aldi.owned[crate::aldi::SWEATER] {
-            self.world.entities.player.add_sweater();
-        }
+        let cleared = matches!(self.state, GameState::LevelCleared).then_some(&self.world);
+        self.world = World::start_level(level, grid, &self.settings, cleared);
         self.effects.reset();
         self.ui.result = ResultAction::Play;
         self.state = GameState::Playing;

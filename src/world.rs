@@ -143,6 +143,26 @@ pub struct World {
 }
 
 impl World {
+    pub fn start_level(
+        level: usize,
+        grid: Grid,
+        settings: &GameSettings,
+        cleared: Option<&Self>,
+    ) -> Self {
+        let mut world = Self::new(level, grid, settings);
+        if let Some(previous) = cleared.filter(|w| level == w.entities.level + 1) {
+            let old = &previous.entities;
+            let next = &mut world.entities;
+            next.extra_lives = old.extra_lives;
+            next.heroes.forge = old.heroes.forge;
+            next.heroes.aldi = old.heroes.aldi.next_level();
+            if next.heroes.aldi.owned[crate::aldi::SWEATER] {
+                next.player.add_sweater();
+            }
+        }
+        world
+    }
+
     pub fn new(level: usize, grid: Grid, settings: &GameSettings) -> Self {
         Self {
             entities: GameEntities::for_level(
@@ -758,6 +778,43 @@ mod tests {
                 assert_eq!(paddle.y + paddle.height, crate::WORLD_H);
             }
         }
+    }
+
+    #[test]
+    fn only_the_level_after_a_clear_inherits_rewards() {
+        let settings = GameSettings::default();
+        let mut world = World::new(0, Grid::Standard, &settings);
+        let width = world.entities.player.width;
+        world.entities.extra_lives = 2;
+        world.entities.heroes.forge.charges = 3;
+        world.entities.heroes.aldi.owned[crate::aldi::SWEATER] = true;
+        world.entities.player.add_sweater();
+
+        let start = |level, cleared| World::start_level(level, Grid::Standard, &settings, cleared);
+        for fresh in [
+            start(0, Some(&world)),
+            start(2, Some(&world)),
+            start(1, None),
+        ] {
+            assert_eq!(fresh.entities.extra_lives, 0);
+            assert_eq!(fresh.entities.heroes.forge.charges, 0);
+            assert_eq!(fresh.entities.heroes.aldi.owned, [false; 3]);
+            assert_eq!(fresh.entities.player.width, width);
+        }
+
+        let mut next = start(1, Some(&world));
+        assert_eq!(next.entities.extra_lives, 2);
+        assert_eq!(next.entities.heroes.forge.charges, 3);
+        assert_eq!(
+            next.entities.heroes.aldi.owned,
+            world.entities.heroes.aldi.owned
+        );
+        assert_eq!(next.entities.player.width, width * 1.25);
+
+        next.entities.heroes.aldi.owned = [true; 3];
+        let after = start(2, Some(&next));
+        assert_eq!(after.entities.heroes.aldi.owned, [false; 3]);
+        assert_eq!(after.entities.player.width, width);
     }
 
     #[test]
