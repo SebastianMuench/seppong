@@ -66,6 +66,9 @@ jobs:
           - platform: linux-x64
             runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
+          - platform: linux-armv7
+            runner: ubuntu-24.04
+            target: armv7-unknown-linux-gnueabihf
           - platform: windows-x64
             runner: windows-2022
             target: x86_64-pc-windows-msvc
@@ -83,11 +86,26 @@ jobs:
         with:
           persist-credentials: false
       - name: Install Linux build dependencies
-        if: runner.os == 'Linux'
+        if: matrix.platform == 'linux-x64'
         run: |
           sudo apt-get update
           sudo apt-get install -y libasound2-dev
+      - name: Cross-compile for 32-bit Raspberry Pi OS
+        if: matrix.platform == 'linux-armv7'
+        # Match the glibc baseline of Raspberry Pi OS Bookworm.
+        run: |
+          mkdir -p target
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/target:/target" -w /src \
+            -e RUST_TARGET -e CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc \
+            rust:1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d bash -ec '
+              dpkg --add-architecture armhf
+              apt-get update
+              apt-get install -y gcc-arm-linux-gnueabihf libasound2-dev:armhf
+              rustup target add "$RUST_TARGET"
+              cargo build --locked --release --target "$RUST_TARGET" --target-dir /target
+            '
       - name: Compile desktop executable
+        if: matrix.platform != 'linux-armv7'
         shell: bash
         run: |
           rustup toolchain install stable --profile minimal --target "$RUST_TARGET"
@@ -136,8 +154,8 @@ jobs:
           fi
           shopt -s nullglob
           archives=(packages/*.zip packages/*.tar.gz)
-          if [[ ${#archives[@]} -ne 4 ]]; then
-            echo 'Expected four desktop archives.' >&2
+          if [[ ${#archives[@]} -ne 5 ]]; then
+            echo 'Expected five desktop archives.' >&2
             exit 1
           fi
           flags=()
