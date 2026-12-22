@@ -11,6 +11,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {
     'x86_64-unknown-linux-gnu': 'linux-x64',
+    'armv7-unknown-linux-gnueabihf': 'linux-armv7',
     'x86_64-pc-windows-msvc': 'windows-x64',
     'aarch64-apple-darwin': 'macos-arm64',
     'x86_64-apple-darwin': 'macos-x64',
