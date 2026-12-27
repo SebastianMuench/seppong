@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      targets: ${{ steps.version.outputs.targets }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -49,6 +50,7 @@ jobs:
             exit 1
           fi
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -c . scripts/desktop-targets.json)" >> "$GITHUB_OUTPUT"
 
   checks:
     needs: validate
@@ -62,22 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: linux-x64
-            runner: ubuntu-24.04
-            target: x86_64-unknown-linux-gnu
-          - platform: linux-armv7
-            runner: ubuntu-24.04
-            target: armv7-unknown-linux-gnueabihf
-          - platform: windows-x64
-            runner: windows-2022
-            target: x86_64-pc-windows-msvc
-          - platform: macos-arm64
-            runner: macos-15
-            target: aarch64-apple-darwin
-          - platform: macos-x64
-            runner: macos-15-intel
-            target: x86_64-apple-darwin
+        include: ${{ fromJSON(needs.validate.outputs.targets) }}
     env:
       RELEASE_TAG: ${{ needs.validate.outputs.tag }}
       RUST_TARGET: ${{ matrix.target }}
@@ -121,8 +108,34 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  verify:
+    needs: [validate, package]
+    runs-on: ubuntu-24.04
+    outputs:
+      checksums: ${{ steps.verify.outputs.checksums }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: desktop-*
+          path: packages
+          merge-multiple: true
+      - name: Verify all desktop archives
+        id: verify
+        env:
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          python3 scripts/verify-desktop.py packages --tag "$RELEASE_TAG"
+          {
+            echo 'checksums<<EOF'
+            sha256sum packages/*
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
   release:
-    needs: [validate, checks, package]
+    needs: [validate, checks, verify]
     if: inputs.mode != 'artifacts' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     permissions:
@@ -136,6 +149,7 @@ jobs:
           merge-multiple: true
       - name: Create GitHub Release
         env:
+          CHECKSUMS: ${{ needs.verify.outputs.checksums }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.validate.outputs.tag }}
@@ -152,12 +166,8 @@ jobs:
             echo "A release for $RELEASE_TAG already exists. Open the existing release to publish a draft." >&2
             exit 1
           fi
-          shopt -s nullglob
-          archives=(packages/*.zip packages/*.tar.gz)
-          if [[ ${#archives[@]} -ne 5 ]]; then
-            echo 'Expected five desktop archives.' >&2
-            exit 1
-          fi
+          archives=(packages/*)
+          diff -u <(echo "$CHECKSUMS") <(sha256sum "${archives[@]}")
           flags=()
           if [[ "$RELEASE_MODE" == draft ]]; then
             flags+=(--draft)
