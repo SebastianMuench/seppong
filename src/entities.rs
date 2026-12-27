@@ -2,8 +2,9 @@ use macroquad::rand;
 
 use crate::{WORLD_H, WORLD_W};
 
-const PADDLE_TEXTURE_W: f32 = 2106.0;
-const PADDLE_TEXTURE_H: f32 = 747.0;
+// Original canvas dimensions still define sprite placement and hitboxes after trimming.
+pub(crate) const PADDLE_TEXTURE_W: f32 = 2106.0;
+pub(crate) const PADDLE_TEXTURE_H: f32 = 747.0;
 const PADDLE_VISIBLE_X: f32 = 84.0;
 const PADDLE_VISIBLE_Y: f32 = 112.0;
 const PADDLE_VISIBLE_W: f32 = 1961.0;

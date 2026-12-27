@@ -9,8 +9,11 @@ pub fn draw_beer_fountain(game: &Game, tint: Color) {
     let x = jet.x + jet.width / 2.;
     // Crop the cap at the neck of each sprite, keeping the base in place.
     let texture = &game.textures.upright_beer_bottle;
-    let cap = if crate::touch_layout() { 14. } else { 132. };
-    let rim = bottle.y + bottle.height * cap / texture.height();
+    let (bottle, cap) = super::bottle::upright(
+        texture,
+        Rect::new(bottle.x, bottle.y, bottle.width, bottle.height),
+    );
+    let rim = bottle.y + bottle.h * cap / texture.height();
     let base = rim + 1.;
     let shade = |r, g, b| {
         Color::new(
@@ -104,7 +107,7 @@ pub fn draw_beer_fountain(game: &Game, tint: Color) {
         tint,
         DrawTextureParams {
             source: Some(Rect::new(0., cap, texture.width(), texture.height() - cap)),
-            dest_size: Some(vec2(bottle.width, bottle.y + bottle.height - rim)),
+            dest_size: Some(vec2(bottle.w, bottle.y + bottle.h - rim)),
             ..Default::default()
         },
     );

@@ -46,15 +46,10 @@ fn rally(textures: &GameTextures, t: f32, y: f32) {
     let u = phase.fract();
     let rise = 4. * u * (1. - u);
     let recoil = 4. * (1. - rise * 3.).max(0.);
-    draw_texture_ex(
+    super::bottle::draw_paddle(
         &textures.paddle,
-        x * 0.6 - 69.,
-        y + recoil,
+        Rect::new(x * 0.6 - 69., y + recoil, 138., 49.),
         WHITE,
-        DrawTextureParams {
-            dest_size: Some(vec2(138., 49.)),
-            ..Default::default()
-        },
     );
     draw_texture_ex(
         &textures.ball,
