@@ -1,4 +1,5 @@
 mod arcade;
+mod bottle;
 pub(crate) use arcade::layout;
 pub mod background;
 pub mod door;

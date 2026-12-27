@@ -248,8 +248,8 @@ fn draw_player(game: &Game, color: Color) {
     if game.world.active.beer_fountain_end_time > 0.0 {
         super::fountain::draw_beer_fountain(game, color);
     } else {
+        let paddle = &game.world.entities.player;
         if let Some(outline) = &game.textures.paddle_outline {
-            let paddle = &game.world.entities.player;
             let size = vec2(paddle.width, paddle.height);
             for (dx, dy) in [(-2., 0.), (2., 0.), (0., -2.), (0., 2.)] {
                 draw_texture_ex(
@@ -264,18 +264,10 @@ fn draw_player(game: &Game, color: Color) {
                 );
             }
         }
-        draw_texture_ex(
+        super::bottle::draw_paddle(
             &game.textures.paddle,
-            game.world.entities.player.x,
-            game.world.entities.player.y,
+            TextureRect::new(paddle.x, paddle.y, paddle.width, paddle.height),
             color,
-            DrawTextureParams {
-                dest_size: Some(Vec2::new(
-                    game.world.entities.player.width,
-                    game.world.entities.player.height,
-                )),
-                ..Default::default()
-            },
         );
     }
 }
